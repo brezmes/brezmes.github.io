@@ -142,6 +142,20 @@ select,input[type=number]{font-size:16px;background:#0c1626;color:var(--ink);bor
     <div class="acts"><button id="aPlay">▶ Escuchar</button><button id="aGo">Ver ficha</button><button id="aStop">Silenciar</button><button id="aClose">Cerrar</button></div>
   </div>
 </div>
+<style>
+.player{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:10;max-width:740px;margin:0 auto;background:#0c1626;border:1px solid var(--ice);border-radius:18px;padding:10px 12px;display:none;box-shadow:0 -6px 30px rgba(0,0,0,.5)}
+.player.show{display:block}
+.player .pt{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .pp{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.player .bar{height:4px;background:var(--line);border-radius:4px;margin-bottom:8px;overflow:hidden}.player .bar i{display:block;height:100%;background:var(--ice);width:0}
+.player .pc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.player .pc button{background:#16263d;font-weight:700;font-size:18px}
+.alert.show~.player.show{bottom:calc(190px + env(safe-area-inset-bottom))}
+</style>
+<div class="player" id="player" aria-live="polite">
+  <div class="pt" id="pTitle"></div><div class="pp" id="pPos"></div><div class="bar"><i id="pBar"></i></div>
+  <div class="pc"><button id="pPrev" aria-label="Frase anterior">⏮</button><button id="pToggle" aria-label="Pausa">⏸</button><button id="pNext" aria-label="Frase siguiente">⏭</button><button id="pStop" aria-label="Parar">⏹</button></div>
+</div>
 <p class="foot">Lado indicado siempre <b>en el sentido de la marcha</b>. En Chur el tren cambia de sentido: quien iba a la izquierda pasa a ir a la derecha (la app lo corrige sola). Horas aproximadas para el PE 902 (horario de invierno); coordenadas y lados marcados «aprox.» no están verificados in situ. Fotos: Wikipedia / Wikimedia Commons, cargadas en vivo.</p>
 
 <script>
@@ -363,22 +377,43 @@ function loadVoices(){
   voices.sort((a,b)=>(b.lang==='es-ES')-(a.lang==='es-ES'));
   $('#voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${esc(v.name)}"${v.name===st.voice?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Voz por defecto</option>';
 }
+const PL={parts:[],i:0,tok:0,paused:false,title:''};
 function speak(p){
   if(!('speechSynthesis' in window))return;
   const i=POIS.indexOf(p),m=sideFor(p,i);
   const sideTxt={L:'a la izquierda',R:'a la derecha',B:'a ambos lados',N:''}[p.side];
   const pre=p.side==='N'?'':`Mira ${sideTxt} en el sentido de la marcha${m===null?'':m?', por tu ventana':', al otro lado del vagón'}. `;
-  say(`${p.name}. ${pre}${p.tip} ${p.txt}`);
+  playText(p.name,`${p.name}. ${pre}${p.tip} ${p.txt}`);
 }
-function say(text){
+function playText(title,text){
+  PL.parts=text.split(/(?<=[.!?…])\s+/).filter(x=>x.trim());PL.i=0;PL.title=title;PL.paused=false;
+  $('#player').classList.add('show');playPart();
+}
+function say(text){playText('Guía',text)}
+function uiPlayer(){
+  $('#pTitle').textContent=PL.title;$('#pPos').textContent=`Frase ${Math.min(PL.i+1,PL.parts.length)} de ${PL.parts.length}${PL.paused?' · en pausa':''}`;
+  $('#pBar').style.width=(PL.parts.length?(PL.i/PL.parts.length*100):0)+'%';
+  $('#pToggle').textContent=PL.paused?'▶':'⏸';$('#pToggle').setAttribute('aria-label',PL.paused?'Seguir':'Pausa');
+}
+function playPart(){
+  const tok=++PL.tok;
   try{keep.play().catch(()=>{})}catch(e){}
-  const u=new SpeechSynthesisUtterance(text);lastU=u;
-  u.lang='es-ES';u.rate=Number(st.rate)||1;u.volume=1;
-  const v=voices.find(v=>v.name===st.voice)||voices[0];if(v)u.voice=v;
-  u.onstart=()=>diag('voz','hablando');u.onerror=e=>diag('voz','error '+(e.error||''));u.onend=()=>diag('voz','terminó');
-  const go=()=>{try{speechSynthesis.resume();speechSynthesis.speak(u);diag('voz','enviada')}catch(e){diag('voz','fallo '+e.message)}};
-  if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,250)}else go();
+  const go=()=>{
+    if(tok!==PL.tok)return;
+    if(PL.i>=PL.parts.length){$('#player').classList.remove('show');return}
+    const u=new SpeechSynthesisUtterance(PL.parts[PL.i]);lastU=u;
+    u.lang='es-ES';u.rate=Number(st.rate)||1;u.volume=1;
+    const v=voices.find(v=>v.name===st.voice)||voices[0];if(v)u.voice=v;
+    u.onstart=()=>diag('voz','hablando');u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')diag('voz','error '+(e.error||''))};
+    u.onend=()=>{if(tok!==PL.tok||PL.paused)return;PL.i++;uiPlayer();playPart()};
+    try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){diag('voz','fallo '+e.message)}
+    uiPlayer();
+  };
+  if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,200)}else go();
 }
+function pStop(){PL.tok++;PL.paused=false;try{speechSynthesis.cancel()}catch(e){}$('#player').classList.remove('show')}
+function pToggle(){if(!PL.parts.length)return;if(PL.paused){PL.paused=false;playPart()}else{PL.paused=true;PL.tok++;try{speechSynthesis.cancel()}catch(e){}uiPlayer()}}
+function pJump(d){if(!PL.parts.length)return;PL.i=Math.max(0,Math.min(PL.parts.length-1,PL.i+d));PL.paused=false;playPart()}
 function chime(){
   try{beep.currentTime=0;beep.play().catch(()=>{})}catch(e){}
   return;
@@ -516,7 +551,8 @@ $('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.here){const k=POIS.findIndex(x=>x.id===b.dataset.here);st.done={};POIS.slice(0,k).forEach(q=>st.done[q.id]=1);save();refreshBadges();trigger(POIS[k]);updateNext();drawMap()}
   if(b.dataset.test){trigger(POIS.find(x=>x.id===b.dataset.test),true)}});
 $('#aPlay').addEventListener('click',()=>current&&speak(current));
-$('#aStop').addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}});
+$('#aStop').addEventListener('click',pStop);
+$('#pStop').addEventListener('click',pStop);$('#pToggle').addEventListener('click',pToggle);$('#pPrev').addEventListener('click',()=>pJump(-1));$('#pNext').addEventListener('click',()=>pJump(1));
 $('#aClose').addEventListener('click',()=>$('#alert').classList.remove('show'));
 $('#aGo').addEventListener('click',()=>{if(current)document.getElementById('c-'+current.id).scrollIntoView({behavior:'smooth'});$('#alert').classList.remove('show')});
 
