@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e1a2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Glacier Guide">
+<title>Glacier Express · Disentis → St. Moritz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: compañero de viaje sereno, legible de un vistazo con el tren en marcha
+   IDEA: el billete/cartel ferroviario de la RhB: banda roja Glacier, tinta nocturna de invierno
+   PICTURE: tira del recorrido con tu posición y el próximo punto, grande arriba
+   COLOUR: noche alpina #0e1a2b, rojo Glacier #d0102b, nieve #f4f6f8, acento hielo #7fd3ff
+   TYPE: Archivo (rótulos) + Inter (texto). LAYOUT: una columna móvil, tarjetas por punto */
+:root{--bg:#0e1a2b;--panel:#16263d;--ink:#f4f6f8;--mute:#a9b6c8;--red:#d0102b;--ice:#7fd3ff;--ok:#3ccf8e;--warn:#ffb020;--line:#24364f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(90px + env(safe-area-inset-bottom));overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);padding:calc(14px + env(safe-area-inset-top)) 0 14px}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{font-size:20px;font-weight:800}
+.top small{display:block;font-size:13px;opacity:.9}
+.pill{font-size:13px;padding:6px 10px;border-radius:99px;background:rgba(0,0,0,.25);white-space:nowrap}
+.pill.on{background:#0b3d24;color:#9ff5c9}
+</style>
+<header class="top"><div class="wrap">
+  <div><h1>Glacier Express · PE 902</h1><small>Brig 10:14 → tramo Disentis – St. Moritz</small></div>
+  <span class="pill" id="gpsPill">GPS apagado</span>
+</div></header>
+
+<style>
+.hero{padding:16px 0 8px}
+.route{background:var(--panel);border-radius:18px;padding:12px;border:1px solid var(--line)}
+.fig{position:relative;height:220px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.next{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:10px}
+.next h2{font-size:24px}
+.next .meta{color:var(--mute);font-size:14px}
+.big{font-family:Archivo,Inter,system-ui,sans-serif;font-weight:800;font-size:28px;white-space:nowrap;text-align:right}
+.side{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.side.L{background:#3a1520;color:#ffb3c0}.side.R{background:#10314a;color:#a8e2ff}.side.B{background:#2a2f3a;color:#dfe5ee}
+.mine{font-size:13px;font-weight:600;margin-left:6px}.mine.y{color:var(--ok)}.mine.n{color:var(--warn)}
+.start{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.btn{background:var(--ink);color:var(--bg);font-weight:700;padding:0 18px;flex:1 1 auto}
+.btn.red{background:var(--red);color:#fff}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.note{color:var(--mute);font-size:13px;margin:8px 2px 0}
+</style>
+<section class="wrap hero">
+  <div class="route">
+    <div class="fig"><svg id="map" role="img" aria-label="Recorrido de Disentis a St. Moritz con tu posición"></svg></div>
+    <div class="next">
+      <div><div class="meta" id="nextLabel">Próximo punto</div><h2 id="nextName">—</h2><div id="nextSide"></div></div>
+      <div class="big" id="nextDist">—</div>
+    </div>
+    <div class="start">
+      <button class="btn red" id="startBtn">Empezar viaje</button>
+      <button class="btn ghost" id="setBtn" aria-expanded="false">Ajustes</button>
+    </div>
+    <p class="note" id="status">Pulsa «Empezar viaje» con la pantalla encendida: activa GPS, voz y avisos. Si no hay GPS, avisa por horario.</p>
+  </div>
+</section>
+
+<style>
+.settings{display:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin:8px 0 4px}
+.settings.open{display:block}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-of-type{border-bottom:0}
+.row label{font-weight:600}.row small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.seg{display:inline-flex;background:#0c1626;border-radius:12px;padding:3px}
+.seg button{padding:0 12px;min-height:40px;border-radius:10px;font-size:14px;font-weight:600;color:var(--mute);background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+select,input[type=number]{font-size:16px;background:#0c1626;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;max-width:180px}
+</style>
+<section class="wrap"><div class="settings" id="settings">
+  <div class="row"><label>Mi ventana al salir de Disentis<small>Se invierte sola tras el cambio de sentido en Chur</small></label>
+    <div class="seg" id="segSide"><button data-v="L">Izquierda</button><button data-v="R">Derecha</button></div></div>
+  <div class="row"><label>Avisos<small>GPS, horario o ambos</small></label>
+    <div class="seg" id="segMode"><button data-v="gps">GPS</button><button data-v="time">Horario</button><button data-v="both">Ambos</button></div></div>
+  <div class="row"><label>Retraso del tren (min)<small>Ajusta los avisos por horario</small></label>
+    <input type="number" id="delay" inputmode="numeric" min="-30" max="180" step="1" value="0"></div>
+  <div class="row"><label>Lectura automática<small>Lee la explicación al avisar</small></label>
+    <div class="seg" id="segAuto"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
+  <div class="row"><label>Voz</label><select id="voice"></select></div>
+  <div class="row"><label>Velocidad de lectura</label>
+    <div class="seg" id="segRate"><button data-v="0.9">Lenta</button><button data-v="1">Normal</button><button data-v="1.1">Rápida</button></div></div>
+  <div class="row"><label>Fotos sin conexión<small>Descárgalas con wifi antes de salir (túneles y poca cobertura)</small></label>
+    <button class="btn ghost" id="preload" style="flex:none">Descargar</button></div>
+  <div class="row"><label>Reiniciar avisos<small>Vuelve a marcar todos los puntos como pendientes</small></label>
+    <button class="btn ghost" id="reset" style="flex:none">Reiniciar</button></div>
+</div></section>
+
+<style>
+.list{padding:8px 0 24px}
+.list h3.sec{font-size:15px;color:var(--mute);font-weight:700;margin:22px 2px 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px;scroll-margin-top:16px}
+.card.done{opacity:.6}.card.active{border-color:var(--ice);box-shadow:0 0 0 2px var(--ice)}
+.ph{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#1d3150,#0c1626)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}.ph [hidden]{display:none}
+.ph .cr{position:absolute;right:6px;bottom:6px;font-size:11px;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:6px;color:#fff;text-decoration:none}
+.ph .ld{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px}
+.cb{padding:12px 14px 14px}
+.ch{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.ch h3{font-size:20px}.t{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
+.tags{margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tip{font-size:14px;color:var(--ice);margin:6px 0}
+.cb p{margin:6px 0 10px;color:#dbe3ee}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{background:#0c1626;border:1px solid var(--line);padding:0 14px;font-weight:600;font-size:14px}
+.conf{font-size:12px;color:var(--mute)}
+</style>
+<main class="wrap list" id="list"></main>
+
+<style>
+.alert{position:fixed;inset:auto 0 0 0;z-index:9;transform:translateY(110%);transition:transform .35s ease;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
+.alert.show{transform:none}
+.alert .box{max-width:740px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:20px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;box-shadow:0 -6px 30px rgba(0,0,0,.45)}
+.arrow{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:var(--red);color:#fff;font:800 13px Archivo;text-align:center;line-height:1.1}
+.alert h3{font-size:20px}.alert .s{font-weight:700;font-size:15px}
+.alert .acts{grid-column:1/-1}.alert .acts button{background:#e3e8ee;border:0;color:var(--bg)}
+.foot{color:var(--mute);font-size:12px;padding:0 16px 24px;max-width:760px;margin:0 auto}
+.foot a{color:var(--ice)}
+</style>
+<div class="alert" id="alert" role="alertdialog" aria-live="assertive">
+  <div class="box">
+    <div class="arrow" id="aArrow">IZQ</div>
+    <div><div class="s" id="aSide"></div><h3 id="aName"></h3></div>
+    <div class="acts"><button id="aPlay">▶ Escuchar</button><button id="aGo">Ver ficha</button><button id="aStop">Silenciar</button><button id="aClose">Cerrar</button></div>
+  </div>
+</div>
+<p class="foot">Lado indicado siempre <b>en el sentido de la marcha</b>. En Chur el tren cambia de sentido: quien iba a la izquierda pasa a ir a la derecha (la app lo corrige sola). Horas aproximadas para el PE 902 (horario de invierno); coordenadas y lados marcados «aprox.» no están verificados in situ. Fotos: Wikipedia / Wikimedia Commons, cargadas en vivo.</p>
+
+<script>
+{
+// ---------- DATA ----------
+// side: L izquierda / R derecha / B ambos / N no aplica — en sentido de la marcha
+// conf: v = coincidencia de varias fuentes; a = aproximado por geografía
+const POIS=[
+{id:'disentis',name:'Monasterio de Disentis',t:'13:14',lat:46.7037,lon:8.8547,r:1.2,side:'L',conf:'a',sec:'Surselva: valle del Rin Anterior',
+ img:['de:Kloster Disentis','en:Disentis Abbey'],
+ tip:'Al arrancar, el gran edificio blanco en la ladera sobre la estación.',
+ txt:'El monasterio benedictino de Disentis domina el pueblo desde la ladera. Fue fundado hacia el año 700 y es uno de los más antiguos de Suiza que siguen en funcionamiento. El edificio barroco actual, de fachada blanca y alargada, se levantó a finales del siglo diecisiete. Disentis, Mustér en romanche, marca también el cambio de compañía ferroviaria: aquí termina la Matterhorn Gotthard Bahn y empieza el Ferrocarril Rético.'},
+{id:'trun',name:'Trun y la Liga Gris',t:'13:27',lat:46.7433,lon:8.9860,r:1.5,side:'B',conf:'a',sec:'Surselva: valle del Rin Anterior',
+ img:['de:Trun GR','en:Trun, Switzerland'],
+ tip:'Pueblo a ambos lados; el valle es ancho y abierto hacia el este.',
+ txt:'En Trun se fundó en 1424 la Liga Gris, el Grauer Bund, bajo un arce según la tradición. Esa alianza de comunidades alpinas dio nombre al cantón: Graubünden, los Grisones. Estás en plena zona de habla romanche, la cuarta lengua nacional de Suiza, que verás en los rótulos de las estaciones.'},
+{id:'ilanz',name:'Ilanz / Glion',t:'13:42',lat:46.7740,lon:9.2050,r:1.5,side:'B',conf:'a',sec:'Surselva: valle del Rin Anterior',
+ img:['de:Ilanz','en:Ilanz'],
+ tip:'Prepárate: en unos minutos empieza la garganta del Rin, a la izquierda.',
+ txt:'Ilanz presume de ser la primera ciudad del Rin. Es una pequeña villa medieval con restos de muralla y casas señoriales. A partir de aquí el valle se estrecha y el tren se pega al río para entrar en la Ruinaulta, la garganta del Rin.'},
+{id:'ruinaulta',name:'Ruinaulta, garganta del Rin',t:'13:50',lat:46.7990,lon:9.2850,r:2.5,side:'L',conf:'v',sec:'Ruinaulta: el Gran Cañón suizo',
+ img:['de:Ruinaulta','en:Rhine Gorge (Switzerland)'],
+ tip:'Lado izquierdo: paredes blancas de caliza y el río turquesa junto a la vía.',
+ txt:'Entras en la Ruinaulta, conocida como el Gran Cañón suizo. Se formó tras el derrumbe de Flims, hace unos diez mil años, el mayor deslizamiento de tierra conocido de los Alpes: miles de millones de metros cúbicos de roca bloquearon el valle y el Rin ha tardado milenios en abrirse paso. El resultado son acantilados blancos de varios cientos de metros, con formas caprichosas, y el río serpenteando sin carretera alguna en el fondo: solo el tren y los caminos de excursionistas.'},
+{id:'ilspir',name:'Mirador Il Spir (Conn)',t:'13:55',lat:46.8105,lon:9.3005,r:2,side:'L',conf:'a',sec:'Ruinaulta: el Gran Cañón suizo',
+ img:['de:Conn (Flims)','de:Ruinaulta'],
+ tip:'Mira arriba a la izquierda, en lo alto del borde del cañón.',
+ txt:'En lo alto del borde norte del cañón, cerca de Conn, sobresale la plataforma Il Spir, que significa el vencejo en romanche. Es un mirador triangular que vuela sobre el vacío, a unos cuatrocientos metros por encima del Rin. Desde allí la vista es justo la inversa: el tren rojo como una línea diminuta en el fondo de la garganta.'},
+{id:'versam',name:'Versam-Safien',t:'13:58',lat:46.8060,lon:9.3350,r:1.5,side:'L',conf:'a',sec:'Ruinaulta: el Gran Cañón suizo',
+ img:['de:Bahnhof Versam-Safien','de:Safiental'],
+ tip:'Estación solitaria en el fondo del cañón; los meandros siguen a la izquierda.',
+ txt:'La estación de Versam-Safien está en mitad de la nada, al pie de los acantilados. Desde aquí sube el valle de Safien, uno de los más remotos de los Grisones, habitado por los walser, colonos de habla alemana que llegaron desde el Valais en la Edad Media.'},
+{id:'reichenau',name:'Reichenau: nace el Rin Alpino',t:'14:12',lat:46.8233,lon:9.4093,r:1.5,side:'B',conf:'a',sec:'Hacia Chur',
+ img:['de:Reichenau GR','en:Reichenau, Switzerland'],
+ tip:'Busca la confluencia de dos ríos y el castillo junto al puente.',
+ txt:'En Reichenau se unen el Rin Anterior, que acabas de seguir, y el Rin Posterior, que baja del sur. Desde aquí el río se llama Rin Alpino. Junto a la confluencia está el castillo de Reichenau, donde en 1793 el futuro rey de Francia Luis Felipe trabajó como profesor bajo nombre falso, huyendo de la Revolución.'},
+{id:'chur',name:'Chur: cambio de sentido',t:'14:25',lat:46.8530,lon:9.5290,r:1.5,side:'N',conf:'v',flip:true,sec:'Hacia Chur',
+ img:['de:Chur','en:Chur'],
+ tip:'El tren sale marcha atrás: tu ventana cambia de lado respecto a la marcha.',
+ txt:'Chur es la capital de los Grisones y presume de ser la ciudad más antigua de Suiza, con restos de poblamiento de hace más de diez mil años. Su casco antiguo y la catedral quedan cerca de la estación. Aquí el Glacier Express invierte el sentido de marcha: volverás un tramo hacia Reichenau y luego girarás al sur. A partir de ahora, quien iba sentado a la izquierda va a la derecha, y al revés.'},
+{id:'rhazuns',name:'Castillo de Rhäzüns',t:'14:48',lat:46.7950,lon:9.4010,r:1.5,side:'L',conf:'a',sec:'Domleschg: el valle de los castillos',
+ img:['de:Schloss Rhäzüns','en:Rhäzüns Castle'],
+ tip:'Sobre una roca junto al Rin Posterior.',
+ txt:'El castillo de Rhäzüns se alza sobre una roca encima del Rin Posterior. Es uno de los más antiguos de la región y estuvo durante siglos en manos de los Habsburgo como enclave austriaco en plena tierra grisona. Es el aperitivo del Domleschg, el valle con mayor densidad de castillos de Suiza.'},
+{id:'domleschg',name:'Castillos del Domleschg',t:'14:55',lat:46.7250,lon:9.4300,r:3,side:'L',conf:'a',sec:'Domleschg: el valle de los castillos',
+ img:['de:Domleschg','de:Schloss Ortenstein'],
+ tip:'En la ladera izquierda (este): torres y castillos entre bosques y pueblos.',
+ txt:'El Domleschg es la ladera soleada al otro lado del Rin Posterior. En pocos kilómetros se concentran una veintena de castillos y ruinas, como Ortenstein, Rietberg o Fürstenau, la ciudad más pequeña de Suiza. Controlaban la ruta comercial hacia los pasos del Splügen y del San Bernardino.'},
+{id:'thusis',name:'Thusis y la Viamala',t:'15:00',lat:46.6977,lon:9.4400,r:1.5,side:'R',conf:'a',sec:'Línea del Albula · Patrimonio UNESCO',
+ img:['de:Thusis','de:Viamala'],
+ tip:'Al sur se abre la boca de la Viamala; el tren gira al este.',
+ txt:'Thusis es la puerta de la Viamala, el camino malo, una garganta tan estrecha que durante siglos fue el tramo más temido de la ruta hacia Italia. Aquí empieza la línea del Albula, que desde 2008 es Patrimonio Mundial de la UNESCO junto a la del Bernina. Inaugurada en 1903, sube más de mil metros hasta la Engadina sin cremallera, solo con curvas, viaductos y túneles helicoidales.'},
+{id:'schin',name:'Garganta de Schin',t:'15:08',lat:46.6850,lon:9.4850,r:2,side:'B',conf:'a',sec:'Línea del Albula · Patrimonio UNESCO',
+ img:['de:Schinschlucht','de:Albulabahn'],
+ tip:'Túneles y galerías colgadas sobre el Albula; ventanas a ambos lados.',
+ txt:'En la garganta de Schin el tren avanza colgado de la pared, entrando y saliendo de túneles y galerías, muy por encima del río Albula. Fue uno de los tramos más difíciles de construir: la roca es inestable y hubo que proteger la vía de desprendimientos.'},
+{id:'solis',name:'Viaducto de Solis',t:'15:18',lat:46.6797,lon:9.5276,r:1.2,side:'B',conf:'a',sec:'Línea del Albula · Patrimonio UNESCO',
+ img:['de:Soliser Viadukt','en:Solis Viaduct'],
+ tip:'Lo cruzas: mira hacia abajo, el río está a unos 89 metros.',
+ txt:'Ahora cruzas el viaducto de Solis, el puente más alto de la línea del Albula: unos ochenta y nueve metros sobre el río. Su gran arco central, de cuarenta y dos metros de luz, fue en 1902 una de las mayores bóvedas de piedra de su tiempo. Desde dentro del tren apenas se ve el puente, pero sí el abismo bajo las ventanas.'},
+{id:'tiefencastel',name:'Tiefencastel',t:'15:28',lat:46.6603,lon:9.5776,r:1.5,side:'B',conf:'a',sec:'Línea del Albula · Patrimonio UNESCO',
+ img:['de:Tiefencastel','de:St. Stephan (Tiefencastel)'],
+ tip:'La iglesia barroca blanca sobre la colina del pueblo.',
+ txt:'Tiefencastel está en el cruce de los valles del Albula y del Julia, que baja del paso del Julier. Destaca la iglesia barroca de San Esteban, blanca y en lo alto de un promontorio. Aquí empieza el tramo más espectacular: Schmitten, el viaducto del Landwasser y la subida helicoidal hacia Bergün.'},
+{id:'schmitten',name:'Viaducto de Schmittentobel',t:'15:35',lat:46.6660,lon:9.6600,r:1.2,side:'B',conf:'a',sec:'Landwasser y Filisur',
+ img:['de:Schmittentobel-Viadukt','de:Albulabahn'],
+ tip:'Aviso previo: en dos o tres minutos llega el Landwasser.',
+ txt:'Cruzas el viaducto de Schmittentobel, un puente de piedra de siete arcos sobre un barranco. Es el hermano menos famoso del Landwasser, que llega en un par de minutos. Prepárate para cambiar de ventana si hace falta.'},
+{id:'landwasser',name:'Viaducto del Landwasser',t:'15:38',lat:46.6806,lon:9.6756,r:1.5,side:'R',conf:'a',sec:'Landwasser y Filisur',
+ img:['de:Landwasserviadukt','en:Landwasser Viaduct'],
+ tip:'La mayoría recomienda la derecha; desde la curva de aproximación se ve el puente entrando en la roca.',
+ txt:'Este es el gran icono del viaje: el viaducto del Landwasser. Mide sesenta y cinco metros de alto y unos ciento cuarenta de largo, y describe una curva cerrada de cien metros de radio antes de meterse directamente en un túnel excavado en la pared. Se construyó entre 1901 y 1902 sin andamios de suelo: los pilares se levantaron con grúas apoyadas en torres de acero que quedaron embebidas en la piedra. Mira en la curva de aproximación: es el momento de ver los arcos y el túnel a la vez.'},
+{id:'filisur',name:'Filisur',t:'15:41',lat:46.6730,lon:9.6860,r:1.2,side:'B',conf:'a',sec:'Landwasser y Filisur',
+ img:['de:Filisur','en:Filisur'],
+ tip:'Enlace hacia Davos; el pueblo de casas engadinesas a ambos lados.',
+ txt:'Filisur es el enlace con la línea de Davos. El pueblo conserva casas de estilo engadinés, con muros gruesos y esgrafiados decorativos. A partir de aquí el tren sube fuerte por el valle del Albula hacia Bergün.'},
+{id:'bergun',name:'Bergün / Bravuogn',t:'15:58',lat:46.6290,lon:9.7470,r:1.5,side:'B',conf:'a',sec:'Subida helicoidal y túnel del Albula',
+ img:['de:Bergün/Bravuogn','en:Bergün/Bravuogn'],
+ tip:'Junto a la vía, el Museo del Ferrocarril del Albula.',
+ txt:'Bergün es uno de los pueblos más bonitos de la línea, con casas engadinesas y una torre medieval. Junto a la estación está el Museo del Ferrocarril del Albula, con un simulador de la locomotora Cocodrilo. En invierno, la carretera del paso del Albula entre Preda y Bergün se convierte en una pista de trineo de unos seis kilómetros, y el tren sube a los trineistas de vuelta.'},
+{id:'helix',name:'Hélice Bergün – Preda',t:'16:03',lat:46.6060,lon:9.7700,r:2.2,side:'B',conf:'a',sec:'Subida helicoidal y túnel del Albula',
+ img:['de:Albulabahn','en:Albula Railway'],
+ tip:'Busca la vía que acabas de recorrer en otro nivel, a un lado y al otro.',
+ txt:'Entre Bergün y Preda el tren gana unos cuatrocientos metros de altura en una distancia en línea recta muy corta. Para lograrlo, la vía se enrosca sobre sí misma con túneles helicoidales, curvas de herradura y varios viaductos. Fíjate en las ventanas: verás tramos de vía por encima o por debajo de ti que acabas de recorrer o que vas a recorrer en unos minutos. Es la obra maestra de la línea del Albula.'},
+{id:'albula',name:'Túnel del Albula',t:'16:10',lat:46.5900,lon:9.7740,r:1.2,side:'N',conf:'a',sec:'Subida helicoidal y túnel del Albula',
+ img:['de:Albulatunnel','en:Albula Tunnel'],
+ tip:'Unos minutos a oscuras bajo el paso del Albula.',
+ txt:'En Preda el tren entra en el túnel del Albula, de casi cinco kilómetros novecientos metros. En su interior alcanza unos mil ochocientos veinte metros, el punto más alto de la línea. Al otro lado espera otro mundo: la Engadina, un alto valle ancho y luminoso a más de mil setecientos metros.'},
+{id:'spinas',name:'Spinas y Val Bever',t:'16:20',lat:46.5610,lon:9.8530,r:2,side:'B',conf:'a',sec:'Engadina',
+ img:['de:Bever GR','de:Val Bever'],
+ tip:'Sales del túnel a un valle alpino abierto; bosques de alerces y pinos.',
+ txt:'Al salir del túnel estás en Spinas, en el Val Bever, ya en la Engadina. Es zona de habla romanche y de grandes paisajes de alta montaña: alerces, pinos cembros y, en invierno, pistas de esquí de fondo que acompañan al tren. Ten en cuenta que en diciembre el sol se pone pronto y la luz aquí ya es de atardecer.'},
+{id:'samedan',name:'Samedan',t:'16:29',lat:46.5340,lon:9.8720,r:1.5,side:'B',conf:'a',sec:'Engadina',
+ img:['de:Samedan','en:Samedan'],
+ tip:'Al fondo, el macizo del Bernina; el aeródromo queda en la llanura.',
+ txt:'Samedan es la capital administrativa de la Alta Engadina y tiene el aeródromo más alto de Europa, a unos mil setecientos metros. Al sur se abre el valle hacia Pontresina y el macizo del Bernina, el único cuatromil de los Alpes orientales.'},
+{id:'celerina',name:'Celerina / Schlarigna',t:'16:33',lat:46.5100,lon:9.8580,r:1.2,side:'B',conf:'a',sec:'Engadina',
+ img:['de:Celerina/Schlarigna','en:Celerina/Schlarigna'],
+ tip:'Aquí terminan la pista de bobsleigh olímpica y el Cresta Run.',
+ txt:'En Celerina termina la pista olímpica de bobsleigh de St. Moritz, la única del mundo de hielo natural, que se rehace cada invierno a mano. También acaba aquí el Cresta Run, el famoso tobogán de cabeza. La iglesia de San Gian, con su torre truncada, se ve aislada en el prado.'},
+{id:'stmoritz',name:'St. Moritz',t:'16:37',lat:46.4980,lon:9.8460,r:1.5,side:'L',conf:'a',sec:'Engadina',
+ img:['de:St. Moritz','de:St. Moritzersee'],
+ tip:'El lago a la izquierda al llegar; el pueblo en la ladera de enfrente.',
+ txt:'Llegas a St. Moritz, a unos mil setecientos setenta y cinco metros. Aquí nació el turismo de invierno en 1864 y se celebraron los Juegos Olímpicos de invierno de 1928 y 1948. En invierno el lago se congela y acoge carreras de caballos sobre hielo y polo en la nieve. Fin del recorrido: gracias por viajar con esta guía.'}
+];
+
+// ---------- STATE ----------
+const LS='gexGuide.v1';
+const st=Object.assign({side:'L',mode:'both',delay:0,auto:'1',rate:'1',voice:'',done:{},flipped:false},(()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}})());
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+let pos=null,watchId=null,running=false,wake=null,audioCtx=null,current=null,timer=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- GEO ----------
+const R=6371,rad=d=>d*Math.PI/180;
+function dist(a,b,c,d){const x=rad(c-a),y=rad(d-b);const h=Math.sin(x/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const flipIdx=POIS.findIndex(p=>p.flip);
+function sideFor(p,idx){ // side relative to user's window
+  if(p.side==='B'||p.side==='N')return null;
+  const after=idx>flipIdx;const mine=after?(st.side==='L'?'R':'L'):st.side;
+  return p.side===mine;
+}
+function sideBadge(p,i){
+  const lab={L:'◀ Izquierda',R:'Derecha ▶',B:'Ambos lados',N:'—'}[p.side];
+  const m=sideFor(p,i);
+  const mine=m===null?'':`<span class="mine ${m?'y':'n'}">${m?'Tu ventana':'Lado opuesto: asómate al otro lado'}</span>`;
+  return `<span class="side ${p.side==='N'?'B':p.side}">${lab}</span>${mine}`;
+}
+function hm(t){const[h,m]=t.split(':').map(Number);return h*60+m}
+function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
+
+// ---------- RENDER LIST ----------
+function render(){
+  let sec='',html='';
+  POIS.forEach((p,i)=>{
+    if(p.sec!==sec){sec=p.sec;html+=`<h3 class="sec">${esc(sec)}</h3>`}
+    html+=`<article class="card${st.done[p.id]?' done':''}" id="c-${p.id}">
+      <div class="ph"><div class="ld">Cargando foto…</div><img alt="${esc(p.name)}" loading="lazy" hidden><a class="cr" hidden target="_blank" rel="noopener">Wikimedia</a></div>
+      <div class="cb"><div class="ch"><h3>${esc(p.name)}</h3><span class="t">~${p.t}</span></div>
+      <div class="tags">${sideBadge(p,i)}</div>
+      <div class="tip">${esc(p.tip)}</div>
+      <p>${esc(p.txt)}</p>
+      <div class="acts"><button data-play="${p.id}">▶ Escuchar</button><button data-test="${p.id}">Probar aviso</button><span class="conf">${p.conf==='v'?'Lado contrastado':'Lado y posición aprox.'}</span></div></div></article>`;
+  });
+  $('#list').innerHTML=html;
+  observeImgs();
+}
+function refreshBadges(){POIS.forEach((p,i)=>{const c=document.getElementById('c-'+p.id);if(c){c.querySelector('.tags').innerHTML=sideBadge(p,i);c.classList.toggle('done',!!st.done[p.id])}})}
+
+// ---------- IMAGES (Wikipedia REST + Commons fallback, Cache API) ----------
+const IMGC='gex-img-v1';
+async function resolveImg(p){
+  const k='gexImg:'+p.id;try{const c=JSON.parse(localStorage.getItem(k));if(c&&c.src)return c}catch(e){}
+  for(const s of p.img){
+    const[l,...r]=s.split(':');const title=r.join(':');
+    try{const res=await fetch(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`);
+      if(!res.ok)continue;const j=await res.json();const th=(j.thumbnail&&j.thumbnail.source)||(j.originalimage&&j.originalimage.source);
+      if(th){const src=th.replace(/\/(\d+)px-/,'/960px-');const o={src,alt:src,page:(j.content_urls&&j.content_urls.mobile&&j.content_urls.mobile.page)||''};try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}
+    }catch(e){}
+  }
+  try{const q=encodeURIComponent(p.img[0].split(':').slice(1).join(':'));
+    const res=await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap%20${q}&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=960&format=json&origin=*`);
+    const j=await res.json();const pg=j.query&&Object.values(j.query.pages)[0];
+    if(pg&&pg.imageinfo){const o={src:pg.imageinfo[0].thumburl,alt:pg.imageinfo[0].url,page:pg.imageinfo[0].descriptionurl};try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}
+  }catch(e){}
+  return null;
+}
+async function cachedURL(src){
+  try{if(!('caches' in window))return src;const c=await caches.open(IMGC);const m=await c.match(src);if(m)return URL.createObjectURL(await m.blob());}catch(e){}
+  return src;
+}
+async function loadImg(p){
+  const card=document.getElementById('c-'+p.id);if(!card||card.dataset.img)return;card.dataset.img='1';
+  const ld=card.querySelector('.ld'),im=card.querySelector('img'),cr=card.querySelector('.cr');
+  const o=await resolveImg(p);
+  if(!o){ld.textContent='Foto no disponible sin conexión';card.dataset.img='';return}
+  im.onload=()=>{ld.hidden=true;im.hidden=false};im.onerror=()=>{ld.textContent='Foto no disponible';card.dataset.img=''};
+  im.src=await cachedURL(o.src);
+  if(o.page){cr.href=o.page;cr.hidden=false}
+}
+let io=null;
+function observeImgs(){
+  if(io)io.disconnect();
+  io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const id=e.target.id.slice(2);loadImg(POIS.find(p=>p.id===id));io.unobserve(e.target)}}),{rootMargin:'600px'});
+  document.querySelectorAll('.card').forEach(c=>io.observe(c));
+}
+async function preloadAll(){
+  const b=$('#preload');b.disabled=true;let ok=0;
+  for(const p of POIS){b.textContent=`${ok}/${POIS.length}`;
+    const o=await resolveImg(p);
+    if(o){try{const c=await caches.open(IMGC);if(!(await c.match(o.src))){const r=await fetch(o.src,{mode:'cors'});if(r.ok)await c.put(o.src,r.clone())}ok++}catch(e){}}
+  }
+  b.textContent=ok===POIS.length?'Listo ✓':`${ok}/${POIS.length} ✓`;b.disabled=false;
+  POIS.forEach(loadImg);
+}
+
+// ---------- SPEECH ----------
+let voices=[];
+function loadVoices(){
+  if(!('speechSynthesis' in window)){$('#voice').innerHTML='<option>Sin voz en este navegador</option>';return}
+  voices=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));
+  voices.sort((a,b)=>(b.lang==='es-ES')-(a.lang==='es-ES'));
+  $('#voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${esc(v.name)}"${v.name===st.voice?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Voz por defecto</option>';
+}
+function speak(p){
+  if(!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const i=POIS.indexOf(p),m=sideFor(p,i);
+  const sideTxt={L:'a la izquierda',R:'a la derecha',B:'a ambos lados',N:''}[p.side];
+  const pre=p.side==='N'?'':`Mira ${sideTxt} en el sentido de la marcha${m===null?'':m?', por tu ventana':', al otro lado del vagón'}. `;
+  const u=new SpeechSynthesisUtterance(`${p.name}. ${pre}${p.tip} ${p.txt}`);
+  u.lang='es-ES';u.rate=Number(st.rate)||1;
+  const v=voices.find(v=>v.name===st.voice)||voices[0];if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+function chime(){
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    [880,1175].forEach((f,k)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);
+      const t=audioCtx.currentTime+k*.22;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.start(t);o.stop(t+.4)});
+  }catch(e){}
+  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+}
+
+// ---------- ALERTS ----------
+function trigger(p,manual){
+  const i=POIS.indexOf(p);
+  if(!manual){st.done[p.id]=1;if(p.flip)st.flipped=true;save();refreshBadges()}
+  current=p;
+  const m=sideFor(p,i);
+  $('#aArrow').textContent={L:'◀ IZQ',R:'DER ▶',B:'AMBOS',N:'INFO'}[p.side];
+  $('#aArrow').style.background=p.side==='L'?'#d0102b':p.side==='R'?'#1667b7':'#4a5568';
+  $('#aSide').textContent=(p.side==='N'?'Aviso':({L:'Mira a la izquierda',R:'Mira a la derecha',B:'Mira a ambos lados'}[p.side]))+(m===null?'':m?' · tu ventana':' · lado opuesto');
+  $('#aName').textContent=p.name;
+  $('#alert').classList.add('show');
+  document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));
+  const c=document.getElementById('c-'+p.id);if(c)c.classList.add('active');
+  chime();
+  if(st.auto==='1')setTimeout(()=>speak(p),700);
+}
+function nextPending(){return POIS.find(p=>!st.done[p.id])}
+function check(){
+  if(!running)return;
+  const useGps=st.mode!=='time'&&pos&&(Date.now()-pos.ts<90000);
+  if(useGps){
+    // closest pending within radius, in route order
+    for(const p of POIS){if(st.done[p.id])continue;const d=dist(pos.lat,pos.lon,p.lat,p.lon);if(d<=p.r){
+      // mark earlier pending ones as passed silently
+      POIS.slice(0,POIS.indexOf(p)).forEach(q=>{if(!st.done[q.id]){st.done[q.id]=1;if(q.flip)st.flipped=true}});
+      trigger(p);break}}
+  }else if(st.mode!=='gps'){
+    const n=nowMin()-Number(st.delay||0);
+    const due=POIS.filter(p=>!st.done[p.id]&&hm(p.t)-1<=n&&n<=hm(p.t)+6);
+    if(due.length){POIS.slice(0,POIS.indexOf(due[0])).forEach(q=>{st.done[q.id]=1});trigger(due[0])}
+  }
+  updateNext();drawMap();
+}
+function updateNext(){
+  const p=nextPending();
+  if(!p){$('#nextName').textContent='Llegada a St. Moritz';$('#nextSide').innerHTML='';$('#nextDist').textContent='Fin';return}
+  const i=POIS.indexOf(p);
+  $('#nextName').textContent=p.name;$('#nextSide').innerHTML=sideBadge(p,i);
+  if(pos&&st.mode!=='time'){const d=dist(pos.lat,pos.lon,p.lat,p.lon);$('#nextDist').textContent=d<10?d.toFixed(1)+' km':Math.round(d)+' km'}
+  else{const mins=Math.round(hm(p.t)+Number(st.delay||0)-nowMin());$('#nextDist').textContent=mins>0&&mins<600?`~${mins} min`:`~${p.t}`}
+}
+
+// ---------- MAP ----------
+function drawMap(){
+  const s=$('#map'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+  const la=POIS.map(p=>p.lat),lo=POIS.map(p=>p.lon);
+  const mnla=Math.min(...la),mxla=Math.max(...la),mnlo=Math.min(...lo),mxlo=Math.max(...lo);
+  const k=Math.cos(rad(46.7)),pad=22;
+  const sx=(W-2*pad)/((mxlo-mnlo)*k),sy=(H-2*pad)/(mxla-mnla),sc=Math.min(sx,sy);
+  const ox=(W-(mxlo-mnlo)*k*sc)/2,oy=(H-(mxla-mnla)*sc)/2;
+  const X=lon=>ox+(lon-mnlo)*k*sc,Y=lat=>H-oy-(lat-mnla)*sc;
+  const path=POIS.map((p,i)=>`${i?'L':'M'}${X(p.lon).toFixed(1)},${Y(p.lat).toFixed(1)}`).join('');
+  const nx=nextPending();
+  let g=`<path d="${path}" fill="none" stroke="#24364f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
+  g+=`<path d="${path}" fill="none" stroke="#d0102b" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>`;
+  POIS.forEach(p=>{const big=['disentis','chur','landwasser','stmoritz'].includes(p.id);
+    const col=st.done[p.id]?'#5b6b80':p===nx?'#7fd3ff':'#f4f6f8';
+    g+=`<circle cx="${X(p.lon).toFixed(1)}" cy="${Y(p.lat).toFixed(1)}" r="${p===nx?7:big?5:3.5}" fill="${col}" stroke="#0e1a2b" stroke-width="2"/>`;
+    if(big&&W>300){const lab={disentis:'Disentis',chur:'Chur',landwasser:'Landwasser',stmoritz:'St. Moritz'}[p.id];
+      const tx=X(p.lon),anchor=tx>W-80?'end':tx<80?'start':'middle';
+      g+=`<text x="${tx.toFixed(1)}" y="${(Y(p.lat)+(p.id==='chur'?-12:18)).toFixed(1)}" fill="#a9b6c8" font-size="12" font-family="Inter" text-anchor="${anchor}">${lab}</text>`}
+  });
+  if(pos){const x=X(pos.lon),y=Y(pos.lat);if(x>-20&&x<W+20&&y>-20&&y<H+20)g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14" fill="#7fd3ff" opacity=".25"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#7fd3ff" stroke="#fff" stroke-width="2"/>`}
+  s.innerHTML=g;
+}
+const ro=new ResizeObserver(drawMap);ro.observe($('#map'));
+
+// ---------- START ----------
+async function start(){
+  if(running){stop();return}
+  running=true;$('#startBtn').textContent='Detener';
+  // unlock audio + speech with the tap (iOS)
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+  try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}
+  if(st.mode!=='time'&&'geolocation' in navigator){
+    watchId=navigator.geolocation.watchPosition(g=>{
+      pos={lat:g.coords.latitude,lon:g.coords.longitude,ts:Date.now(),acc:g.coords.accuracy};
+      $('#gpsPill').textContent='GPS ±'+Math.round(pos.acc)+' m';$('#gpsPill').classList.add('on');
+      $('#status').textContent='Siguiendo tu posición. Mantén la pantalla encendida; con el móvil bloqueado el navegador deja de avisar.';
+      check();
+    },err=>{$('#gpsPill').textContent='Sin GPS';$('#gpsPill').classList.remove('on');
+      $('#status').textContent=st.mode==='gps'?'No hay permiso de ubicación. Cambia a modo Horario o Ambos en Ajustes.':'Sin ubicación: avisos por horario (ajusta el retraso si el tren va tarde).'},
+    {enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+  }else{$('#status').textContent='Avisos por horario. Ajusta el retraso en Ajustes si hace falta.'}
+  timer=setInterval(check,15000);check();
+}
+function stop(){
+  running=false;$('#startBtn').textContent='Empezar viaje';
+  if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;clearInterval(timer);
+  try{wake&&wake.release()}catch(e){}wake=null;
+  $('#gpsPill').textContent='GPS apagado';$('#gpsPill').classList.remove('on');
+}
+document.addEventListener('visibilitychange',async()=>{if(running&&document.visibilityState==='visible'){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}check()}});
+
+// ---------- SETTINGS UI ----------
+function seg(id,key,after){
+  const el=$(id);const set=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(st[key]))));
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;save();set();after&&after()});set();
+}
+seg('#segSide','side',()=>{refreshBadges();updateNext()});
+seg('#segMode','mode',()=>{if(running){stop();start()}});
+seg('#segAuto','auto');seg('#segRate','rate');
+$('#delay').value=st.delay;$('#delay').addEventListener('change',e=>{st.delay=Number(e.target.value)||0;save();updateNext()});
+$('#voice').addEventListener('change',e=>{st.voice=e.target.value;save()});
+$('#setBtn').addEventListener('click',()=>{const o=$('#settings').classList.toggle('open');$('#setBtn').setAttribute('aria-expanded',String(o))});
+$('#preload').addEventListener('click',preloadAll);
+$('#reset').addEventListener('click',()=>{st.done={};st.flipped=false;save();refreshBadges();updateNext();drawMap()});
+$('#startBtn').addEventListener('click',start);
+$('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.play){const p=POIS.find(x=>x.id===b.dataset.play);try{audioCtx&&audioCtx.resume()}catch(_){};speak(p)}
+  if(b.dataset.test){trigger(POIS.find(x=>x.id===b.dataset.test),true)}});
+$('#aPlay').addEventListener('click',()=>current&&speak(current));
+$('#aStop').addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}});
+$('#aClose').addEventListener('click',()=>$('#alert').classList.remove('show'));
+$('#aGo').addEventListener('click',()=>{if(current)document.getElementById('c-'+current.id).scrollIntoView({behavior:'smooth'});$('#alert').classList.remove('show')});
+
+render();loadVoices();
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=loadVoices;
+updateNext();drawMap();
+}
+</script>
+</body>
+</html>
