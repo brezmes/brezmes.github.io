@@ -441,7 +441,12 @@ async function start(){
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}
   try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
   try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}
-  if(st.mode!=='time'&&'geolocation' in navigator){
+  if(st.mode==='time'){st.mode='both';save();document.querySelectorAll('#segMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==='both')))}
+  if(!('geolocation' in navigator)){$('#gpsPill').textContent='Sin GPS en este navegador';$('#status').textContent='Este navegador no ofrece ubicación: ábrela en Safari. Mientras, avisos por horario.'}
+  else{$('#gpsPill').textContent='Buscando GPS…';$('#status').textContent='Pidiendo ubicación… Si Safari pregunta, pulsa «Permitir».';
+    try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='denied'){$('#gpsPill').textContent='GPS sin permiso';$('#status').textContent='Ubicación bloqueada para esta web. Pulsa «aA» en la barra de Safari → Ajustes del sitio web → Ubicación → Permitir, y recarga. Si no aparece: Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari → «Mientras se usa».'}}).catch(()=>{})}catch(e){}
+  }
+  if('geolocation' in navigator){
     watchId=navigator.geolocation.watchPosition(g=>{
       pos={lat:g.coords.latitude,lon:g.coords.longitude,ts:Date.now(),acc:g.coords.accuracy};
       $('#gpsPill').textContent='GPS ±'+Math.round(pos.acc)+' m';$('#gpsPill').classList.add('on');
@@ -452,7 +457,7 @@ async function start(){
       else{$('#gpsPill').textContent='Buscando GPS…';$('#status').textContent='Sin señal GPS todavía (dentro del vagón cuesta; acerca el móvil a la ventana). Sigo intentándolo; mientras, avisos por horario.'}
       check()},
     {enableHighAccuracy:true,maximumAge:30000,timeout:60000});
-  }else{$('#status').textContent='Avisos por horario. Ajusta el retraso en Ajustes si hace falta.'}
+  }
   timer=setInterval(check,15000);check();
 }
 function stop(){
