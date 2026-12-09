@@ -71,7 +71,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       <button class="btn red" id="startBtn">Empezar viaje</button>
       <button class="btn ghost" id="setBtn" aria-expanded="false">Ajustes</button>
     </div>
-    <p class="note" id="status">Pulsa «Empezar viaje» con la pantalla encendida: activa GPS, voz y avisos. Si no hay GPS, avisa por horario.</p>
+    <p class="note" id="diag" style="color:#ffb020"></p><p class="note" id="status">Pulsa «Empezar viaje» con la pantalla encendida: activa GPS, voz y avisos. Si no hay GPS, avisa por horario.</p>
   </div>
 </section>
 
@@ -146,6 +146,9 @@ select,input[type=number]{font-size:16px;background:#0c1626;color:var(--ink);bor
 
 <script>
 {
+
+const D={};function diag(k,v){D[k]=v;const el=document.getElementById('diag');if(el)el.textContent='Diagnóstico · '+Object.entries(D).map(([a,b])=>a+': '+b).join(' · ')}
+window.addEventListener('error',e=>diag('error JS',e.message));
 // ---------- DATA ----------
 // side: L izquierda / R derecha / B ambos / N no aplica — en sentido de la marcha
 // conf: v = coincidencia de varias fuentes; a = aproximado por geografía
@@ -294,17 +297,18 @@ function refreshBadges(){POIS.forEach((p,i)=>{const c=document.getElementById('c
 
 // ---------- IMAGES (Wikipedia REST + Commons fallback, Cache API) ----------
 const IMGC='gex-img-v1';
+function tfetch(u){const c=new AbortController();const t=setTimeout(()=>c.abort(),10000);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))}
 async function resolveImg(p){
   const k='gexImg:'+p.id;try{const c=JSON.parse(localStorage.getItem(k));if(c&&c.src)return c}catch(e){}
   for(const s of p.img){
     const[l,...r]=s.split(':');const title=r.join(':');
-    try{const res=await fetch(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`);
-      if(!res.ok)continue;const j=await res.json();const th=(j.thumbnail&&j.thumbnail.source)||(j.originalimage&&j.originalimage.source);
+    try{const res=await tfetch(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`);
+      if(!res.ok){diag('fotos','HTTP '+res.status);continue}const j=await res.json();const th=(j.thumbnail&&j.thumbnail.source)||(j.originalimage&&j.originalimage.source);
       if(th){const src=th.replace(/\/(\d+)px-/,'/960px-');const o={src,alt:src,page:(j.content_urls&&j.content_urls.mobile&&j.content_urls.mobile.page)||''};try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}
-    }catch(e){}
+    }catch(e){diag('fotos','sin acceso a Wikipedia ('+(e.name||e)+')')}
   }
   try{const q=encodeURIComponent(p.img[0].split(':').slice(1).join(':'));
-    const res=await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap%20${q}&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=960&format=json&origin=*`);
+    const res=await tfetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap%20${q}&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=960&format=json&origin=*`);
     const j=await res.json();const pg=j.query&&Object.values(j.query.pages)[0];
     if(pg&&pg.imageinfo){const o={src:pg.imageinfo[0].thumburl,alt:pg.imageinfo[0].url,page:pg.imageinfo[0].descriptionurl};try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}
   }catch(e){}
@@ -319,7 +323,7 @@ async function loadImg(p){
   const ld=card.querySelector('.ld'),im=card.querySelector('img'),cr=card.querySelector('.cr');
   const o=await resolveImg(p);
   if(!o){ld.textContent='Foto no disponible sin conexión';card.dataset.img='';return}
-  im.onload=()=>{ld.hidden=true;im.hidden=false};im.onerror=()=>{ld.textContent='Foto no disponible';card.dataset.img=''};
+  im.onload=()=>{ld.hidden=true;im.hidden=false;diag('fotos','OK')};im.onerror=()=>{ld.textContent='Foto no disponible';card.dataset.img=''};
   im.src=await cachedURL(o.src);
   if(o.page){cr.href=o.page;cr.hidden=false}
 }
@@ -348,14 +352,14 @@ function wavURL(sec,freqs){const sr=22050,n=Math.floor(sr*sec),b=new ArrayBuffer
     v.setInt16(44+i*2,x*32767,true)}
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 const keep=new Audio(wavURL(1,null));keep.loop=true;keep.setAttribute('playsinline','');
-const beep=new Audio(wavURL(0.7,[880,1175]));beep.setAttribute('playsinline','');
+const beep=new Audio(wavURL(0.7,[880,1175]));beep.onplaying=()=>diag('pitido','sonando');beep.onerror=()=>diag('pitido','error');beep.setAttribute('playsinline','');
 let lastU=null;
 
 // ---------- SPEECH ----------
 let voices=[];
 function loadVoices(){
-  if(!('speechSynthesis' in window)){$('#voice').innerHTML='<option>Sin voz en este navegador</option>';return}
-  voices=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));
+  if(!('speechSynthesis' in window)){diag('voz','no disponible');$('#voice').innerHTML='<option>Sin voz en este navegador</option>';return}
+  voices=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));diag('voces',voices.length+' es / '+speechSynthesis.getVoices().length);
   voices.sort((a,b)=>(b.lang==='es-ES')-(a.lang==='es-ES'));
   $('#voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${esc(v.name)}"${v.name===st.voice?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Voz por defecto</option>';
 }
@@ -371,7 +375,8 @@ function say(text){
   const u=new SpeechSynthesisUtterance(text);lastU=u;
   u.lang='es-ES';u.rate=Number(st.rate)||1;u.volume=1;
   const v=voices.find(v=>v.name===st.voice)||voices[0];if(v)u.voice=v;
-  const go=()=>{try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}};
+  u.onstart=()=>diag('voz','hablando');u.onerror=e=>diag('voz','error '+(e.error||''));u.onend=()=>diag('voz','terminó');
+  const go=()=>{try{speechSynthesis.resume();speechSynthesis.speak(u);diag('voz','enviada')}catch(e){diag('voz','fallo '+e.message)}};
   if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,250)}else go();
 }
 function chime(){
@@ -461,7 +466,7 @@ async function start(){
   running=true;$('#startBtn').textContent='Detener';
   // unlock audio + speech with the tap (iOS)
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}
-  try{keep.play().catch(()=>{});beep.play().catch(()=>{})}catch(e){}
+  try{keep.play().catch(e=>diag('audio','bloqueado '+e.name));beep.play().catch(e=>diag('pitido','bloqueado '+e.name))}catch(e){diag('audio','fallo')}
   if(!voices.length)loadVoices();
   say('Guía activada. Te avisaré en cada punto.');
   try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}
