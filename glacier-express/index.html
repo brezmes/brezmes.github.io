@@ -146,6 +146,7 @@ select,input[type=number]{font-size:16px;background:#0c1626;color:var(--ink);bor
 .player{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:10;max-width:740px;margin:0 auto;background:#0c1626;border:1px solid var(--ice);border-radius:18px;padding:10px 12px;display:none;box-shadow:0 -6px 30px rgba(0,0,0,.5)}
 .player.show{display:block}
 .player .pt{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .ps{font-size:16px;line-height:1.4;margin:6px 0 2px;max-height:8.5em;overflow-y:auto}
 .player .pp{font-size:13px;color:var(--mute);margin:2px 0 8px}
 .player .bar{height:4px;background:var(--line);border-radius:4px;margin-bottom:8px;overflow:hidden}.player .bar i{display:block;height:100%;background:var(--ice);width:0}
 .player .pc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -153,7 +154,7 @@ select,input[type=number]{font-size:16px;background:#0c1626;color:var(--ink);bor
 .alert.show~.player.show{bottom:calc(190px + env(safe-area-inset-bottom))}
 </style>
 <div class="player" id="player" aria-live="polite">
-  <div class="pt" id="pTitle"></div><div class="pp" id="pPos"></div><div class="bar"><i id="pBar"></i></div>
+  <div class="pt" id="pTitle"></div><div class="ps" id="pText"></div><div class="pp" id="pPos"></div><div class="bar"><i id="pBar"></i></div>
   <div class="pc"><button id="pPrev" aria-label="Frase anterior">⏮</button><button id="pToggle" aria-label="Pausa">⏸</button><button id="pNext" aria-label="Frase siguiente">⏭</button><button id="pStop" aria-label="Parar">⏹</button></div>
 </div>
 <p class="foot">Lado indicado siempre <b>en el sentido de la marcha</b>. En Chur el tren cambia de sentido: quien iba a la izquierda pasa a ir a la derecha (la app lo corrige sola). Horas aproximadas para el PE 902 (horario de invierno); coordenadas y lados marcados «aprox.» no están verificados in situ. Fotos: Wikipedia / Wikimedia Commons, cargadas en vivo.</p>
@@ -297,17 +298,17 @@ function render(){
   POIS.forEach((p,i)=>{
     if(p.sec!==sec){sec=p.sec;html+=`<h3 class="sec">${esc(sec)}</h3>`}
     html+=`<article class="card${st.done[p.id]?' done':''}" id="c-${p.id}">
-      <div class="ph"><div class="ld">Cargando foto…</div><img alt="${esc(p.name)}" loading="lazy" hidden><a class="cr" hidden target="_blank" rel="noopener">Wikimedia</a></div>
+      <div class="ph"><div class="ld">Cargando foto…</div><img alt="${esc(p.name)}" hidden><a class="cr" hidden target="_blank" rel="noopener">Wikimedia</a></div>
       <div class="cb"><div class="ch"><h3>${esc(p.name)}</h3><span class="t">~${p.t}</span></div>
       <div class="tags">${sideBadge(p,i)}</div>
-      <div class="tip">${esc(p.tip)}</div>
+      <div class="tip">${esc(spokenPre(p,i))}${esc(p.tip)}</div>
       <p>${esc(p.txt)}</p>
       <div class="acts"><button data-play="${p.id}">▶ Escuchar</button><button data-here="${p.id}">Estoy aquí</button><button data-test="${p.id}">Probar aviso</button><span class="conf">${p.conf==='v'?'Lado contrastado':'Lado y posición aprox.'}</span></div></div></article>`;
   });
   $('#list').innerHTML=html;
   observeImgs();
 }
-function refreshBadges(){POIS.forEach((p,i)=>{const c=document.getElementById('c-'+p.id);if(c){c.querySelector('.tags').innerHTML=sideBadge(p,i);c.classList.toggle('done',!!st.done[p.id])}})}
+function refreshBadges(){POIS.forEach((p,i)=>{const c=document.getElementById('c-'+p.id);if(c){c.querySelector('.tags').innerHTML=sideBadge(p,i);c.querySelector('.tip').textContent=spokenPre(p,i)+p.tip;c.classList.toggle('done',!!st.done[p.id])}})}
 
 // ---------- IMAGES (Wikipedia REST + Commons fallback, Cache API) ----------
 const IMGC='gex-img-v1';
@@ -378,12 +379,12 @@ function loadVoices(){
   voices.sort((a,b)=>(b.lang==='es-ES')-(a.lang==='es-ES'));
   $('#voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${esc(v.name)}"${v.name===st.voice?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Voz por defecto</option>';
 }
+function spokenPre(p,i){if(p.side==='N')return '';const m=sideFor(p,i);const t={L:'a la izquierda',R:'a la derecha',B:'a ambos lados'}[p.side];return `Mira ${t} en el sentido de la marcha${m===null?'':m?', por tu ventana':', al otro lado del vagón'}. `}
 const PL={parts:[],i:0,tok:0,paused:false,title:''};
 function speak(p){
   if(!('speechSynthesis' in window))return;
   const i=POIS.indexOf(p),m=sideFor(p,i);
-  const sideTxt={L:'a la izquierda',R:'a la derecha',B:'a ambos lados',N:''}[p.side];
-  const pre=p.side==='N'?'':`Mira ${sideTxt} en el sentido de la marcha${m===null?'':m?', por tu ventana':', al otro lado del vagón'}. `;
+  const pre=spokenPre(p,i);
   playText(p.name,`${p.name}. ${pre}${p.tip} ${p.txt}`);
 }
 function playText(title,text){
@@ -392,7 +393,7 @@ function playText(title,text){
 }
 function say(text){playText('Guía',text)}
 function uiPlayer(){
-  $('#pTitle').textContent=PL.title;$('#pPos').textContent=`Frase ${Math.min(PL.i+1,PL.parts.length)} de ${PL.parts.length}${PL.paused?' · en pausa':''}`;
+  $('#pTitle').textContent=PL.title;$('#pText').textContent=PL.parts[Math.min(PL.i,PL.parts.length-1)]||'';$('#pPos').textContent=`Frase ${Math.min(PL.i+1,PL.parts.length)} de ${PL.parts.length}${PL.paused?' · en pausa':''}`;
   $('#pBar').style.width=(PL.parts.length?(PL.i/PL.parts.length*100):0)+'%';
   $('#pToggle').textContent=PL.paused?'▶':'⏸';$('#pToggle').setAttribute('aria-label',PL.paused?'Seguir':'Pausa');
 }
