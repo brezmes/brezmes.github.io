@@ -285,7 +285,7 @@ function render(){
       <div class="tags">${sideBadge(p,i)}</div>
       <div class="tip">${esc(p.tip)}</div>
       <p>${esc(p.txt)}</p>
-      <div class="acts"><button data-play="${p.id}">▶ Escuchar</button><button data-test="${p.id}">Probar aviso</button><span class="conf">${p.conf==='v'?'Lado contrastado':'Lado y posición aprox.'}</span></div></div></article>`;
+      <div class="acts"><button data-play="${p.id}">▶ Escuchar</button><button data-here="${p.id}">Estoy aquí</button><button data-test="${p.id}">Probar aviso</button><span class="conf">${p.conf==='v'?'Lado contrastado':'Lado y posición aprox.'}</span></div></div></article>`;
   });
   $('#list').innerHTML=html;
   observeImgs();
@@ -392,7 +392,7 @@ function check(){
       // mark earlier pending ones as passed silently
       POIS.slice(0,POIS.indexOf(p)).forEach(q=>{if(!st.done[q.id]){st.done[q.id]=1;if(q.flip)st.flipped=true}});
       trigger(p);break}}
-  }else if(st.mode!=='gps'){
+  }else{
     const n=nowMin()-Number(st.delay||0);
     const due=POIS.filter(p=>!st.done[p.id]&&hm(p.t)-1<=n&&n<=hm(p.t)+6);
     if(due.length){POIS.slice(0,POIS.indexOf(due[0])).forEach(q=>{st.done[q.id]=1});trigger(due[0])}
@@ -447,9 +447,11 @@ async function start(){
       $('#gpsPill').textContent='GPS ±'+Math.round(pos.acc)+' m';$('#gpsPill').classList.add('on');
       $('#status').textContent='Siguiendo tu posición. Mantén la pantalla encendida; con el móvil bloqueado el navegador deja de avisar.';
       check();
-    },err=>{$('#gpsPill').textContent='Sin GPS';$('#gpsPill').classList.remove('on');
-      $('#status').textContent=st.mode==='gps'?'No hay permiso de ubicación. Cambia a modo Horario o Ambos en Ajustes.':'Sin ubicación: avisos por horario (ajusta el retraso si el tren va tarde).'},
-    {enableHighAccuracy:true,maximumAge:10000,timeout:30000});
+    },err=>{$('#gpsPill').classList.remove('on');
+      if(err.code===1){$('#gpsPill').textContent='GPS sin permiso';$('#status').innerHTML='Safari no tiene permiso de ubicación. Ajustes del iPhone → Privacidad → Localización (activada) → Sitios web de Safari → «Mientras se usa» y «Ubicación exacta». Si abriste el enlace dentro de la app de Claude, ábrelo en Safari. Mientras tanto avisa por horario o pulsa «Estoy aquí» en una ficha.'}
+      else{$('#gpsPill').textContent='Buscando GPS…';$('#status').textContent='Sin señal GPS todavía (dentro del vagón cuesta; acerca el móvil a la ventana). Sigo intentándolo; mientras, avisos por horario.'}
+      check()},
+    {enableHighAccuracy:true,maximumAge:30000,timeout:60000});
   }else{$('#status').textContent='Avisos por horario. Ajusta el retraso en Ajustes si hace falta.'}
   timer=setInterval(check,15000);check();
 }
@@ -477,6 +479,7 @@ $('#reset').addEventListener('click',()=>{st.done={};st.flipped=false;save();ref
 $('#startBtn').addEventListener('click',start);
 $('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.play){const p=POIS.find(x=>x.id===b.dataset.play);try{audioCtx&&audioCtx.resume()}catch(_){};speak(p)}
+  if(b.dataset.here){const k=POIS.findIndex(x=>x.id===b.dataset.here);st.done={};POIS.slice(0,k).forEach(q=>st.done[q.id]=1);save();refreshBadges();trigger(POIS[k]);updateNext();drawMap()}
   if(b.dataset.test){trigger(POIS.find(x=>x.id===b.dataset.test),true)}});
 $('#aPlay').addEventListener('click',()=>current&&speak(current));
 $('#aStop').addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}});
