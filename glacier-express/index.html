@@ -339,6 +339,18 @@ async function preloadAll(){
   POIS.forEach(loadImg);
 }
 
+// ---------- iOS AUDIO: HTML media keeps audio playing even in silent mode ----------
+function wavURL(sec,freqs){const sr=22050,n=Math.floor(sr*sec),b=new ArrayBuffer(44+n*2),v=new DataView(b);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){let x=0;if(freqs){const t=i/sr,seg=Math.floor(t/(sec/freqs.length)),f=freqs[Math.min(seg,freqs.length-1)],lt=t-seg*(sec/freqs.length),env=Math.max(0,1-lt/(sec/freqs.length));x=Math.sin(2*Math.PI*f*t)*env*0.6}
+    v.setInt16(44+i*2,x*32767,true)}
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const keep=new Audio(wavURL(1,null));keep.loop=true;keep.setAttribute('playsinline','');
+const beep=new Audio(wavURL(0.7,[880,1175]));beep.setAttribute('playsinline','');
+let lastU=null;
+
 // ---------- SPEECH ----------
 let voices=[];
 function loadVoices(){
@@ -349,16 +361,22 @@ function loadVoices(){
 }
 function speak(p){
   if(!('speechSynthesis' in window))return;
-  speechSynthesis.cancel();
   const i=POIS.indexOf(p),m=sideFor(p,i);
   const sideTxt={L:'a la izquierda',R:'a la derecha',B:'a ambos lados',N:''}[p.side];
   const pre=p.side==='N'?'':`Mira ${sideTxt} en el sentido de la marcha${m===null?'':m?', por tu ventana':', al otro lado del vagón'}. `;
-  const u=new SpeechSynthesisUtterance(`${p.name}. ${pre}${p.tip} ${p.txt}`);
-  u.lang='es-ES';u.rate=Number(st.rate)||1;
+  say(`${p.name}. ${pre}${p.tip} ${p.txt}`);
+}
+function say(text){
+  try{keep.play().catch(()=>{})}catch(e){}
+  const u=new SpeechSynthesisUtterance(text);lastU=u;
+  u.lang='es-ES';u.rate=Number(st.rate)||1;u.volume=1;
   const v=voices.find(v=>v.name===st.voice)||voices[0];if(v)u.voice=v;
-  speechSynthesis.speak(u);
+  const go=()=>{try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}};
+  if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,250)}else go();
 }
 function chime(){
+  try{beep.currentTime=0;beep.play().catch(()=>{})}catch(e){}
+  return;
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
     [880,1175].forEach((f,k)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);
       const t=audioCtx.currentTime+k*.22;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.start(t);o.stop(t+.4)});
@@ -443,8 +461,9 @@ async function start(){
   running=true;$('#startBtn').textContent='Detener';
   // unlock audio + speech with the tap (iOS)
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Guía activada. Te avisaré en cada punto.');u.lang='es-ES';const v=voices.find(v=>v.name===st.voice)||voices[0];if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
-  chime();
+  try{keep.play().catch(()=>{});beep.play().catch(()=>{})}catch(e){}
+  if(!voices.length)loadVoices();
+  say('Guía activada. Te avisaré en cada punto.');
   try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}
   if(st.mode==='time'){st.mode='both';save();document.querySelectorAll('#segMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==='both')))}
   if(!('geolocation' in navigator)){$('#gpsPill').textContent='Sin GPS en este navegador';$('#status').textContent='Este navegador no ofrece ubicación: ábrela en Safari. Mientras, avisos por horario.'}
@@ -468,7 +487,7 @@ async function start(){
 function stop(){
   running=false;$('#startBtn').textContent='Empezar viaje';
   if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;clearInterval(timer);
-  try{wake&&wake.release()}catch(e){}wake=null;
+  try{wake&&wake.release()}catch(e){}wake=null;try{keep.pause()}catch(e){}
   $('#gpsPill').textContent='GPS apagado';$('#gpsPill').classList.remove('on');
 }
 document.addEventListener('visibilitychange',async()=>{if(running&&document.visibilityState==='visible'){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}check()}});
@@ -488,7 +507,7 @@ $('#preload').addEventListener('click',preloadAll);
 $('#reset').addEventListener('click',()=>{st.done={};st.flipped=false;save();refreshBadges();updateNext();drawMap()});
 $('#startBtn').addEventListener('click',start);
 $('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.play){const p=POIS.find(x=>x.id===b.dataset.play);try{audioCtx&&audioCtx.resume()}catch(_){};speak(p)}
+  if(b.dataset.play){const p=POIS.find(x=>x.id===b.dataset.play);try{keep.play().catch(()=>{})}catch(_){};speak(p)}
   if(b.dataset.here){const k=POIS.findIndex(x=>x.id===b.dataset.here);st.done={};POIS.slice(0,k).forEach(q=>st.done[q.id]=1);save();refreshBadges();trigger(POIS[k]);updateNext();drawMap()}
   if(b.dataset.test){trigger(POIS.find(x=>x.id===b.dataset.test),true)}});
 $('#aPlay').addEventListener('click',()=>current&&speak(current));
