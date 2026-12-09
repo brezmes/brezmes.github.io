@@ -387,11 +387,15 @@ function check(){
   if(!running)return;
   const useGps=st.mode!=='time'&&pos&&(Date.now()-pos.ts<90000);
   if(useGps){
-    // closest pending within radius, in route order
-    for(const p of POIS){if(st.done[p.id])continue;const d=dist(pos.lat,pos.lon,p.lat,p.lon);if(d<=p.r){
-      // mark earlier pending ones as passed silently
-      POIS.slice(0,POIS.indexOf(p)).forEach(q=>{if(!st.done[q.id]){st.done[q.id]=1;if(q.flip)st.flipped=true}});
-      trigger(p);break}}
+    // nearest POI overall = where we are on the route
+    let best=-1,bd=1e9;POIS.forEach((p,i)=>{const d=dist(pos.lat,pos.lon,p.lat,p.lon);if(d<bd){bd=d;best=i}});
+    const p=POIS[best];
+    if(!st.done[p.id]&&bd<=Math.max(p.r,3)){
+      POIS.slice(0,best).forEach(q=>{if(!st.done[q.id]){st.done[q.id]=1;if(q.flip)st.flipped=true}});
+      trigger(p);
+    }else{ // skip points already left behind (passed without entering radius)
+      const np=nextPending();if(np){const ni=POIS.indexOf(np);if(best>ni+0&&bd<3){POIS.slice(0,best).forEach(q=>st.done[q.id]=1);save();refreshBadges()}}
+    }
   }else{
     const n=nowMin()-Number(st.delay||0);
     const due=POIS.filter(p=>!st.done[p.id]&&hm(p.t)-1<=n&&n<=hm(p.t)+6);
@@ -439,7 +443,8 @@ async function start(){
   running=true;$('#startBtn').textContent='Detener';
   // unlock audio + speech with the tap (iOS)
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}
-  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Guía activada. Te avisaré en cada punto.');u.lang='es-ES';const v=voices.find(v=>v.name===st.voice)||voices[0];if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
+  chime();
   try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}
   if(st.mode==='time'){st.mode='both';save();document.querySelectorAll('#segMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==='both')))}
   if(!('geolocation' in navigator)){$('#gpsPill').textContent='Sin GPS en este navegador';$('#status').textContent='Este navegador no ofrece ubicación: ábrela en Safari. Mientras, avisos por horario.'}
