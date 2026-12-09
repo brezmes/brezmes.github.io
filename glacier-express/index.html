@@ -354,6 +354,7 @@ async function preloadAll(){
     if(o){try{const c=await caches.open(IMGC);if(!(await c.match(o.src))){const r=await fetch(o.src,{mode:'cors'});if(r.ok)await c.put(o.src,r.clone())}ok++}catch(e){}}
   }
   b.textContent=ok===POIS.length?'Listo ✓':`${ok}/${POIS.length} ✓`;b.disabled=false;
+  document.querySelectorAll('.card').forEach(c=>{if(c.querySelector('img').hidden)c.dataset.img=''});
   POIS.forEach(loadImg);
 }
 
