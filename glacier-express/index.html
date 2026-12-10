@@ -6,561 +6,457 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e1a2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Glacier Guide">
-<title>Glacier Express · Disentis → St. Moritz</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Guía tren">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Guía de trenes panorámicos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: compañero de viaje sereno, legible de un vistazo con el tren en marcha
-   IDEA: el billete/cartel ferroviario de la RhB: banda roja Glacier, tinta nocturna de invierno
-   PICTURE: tira del recorrido con tu posición y el próximo punto, grande arriba
-   COLOUR: noche alpina #0e1a2b, rojo Glacier #d0102b, nieve #f4f6f8, acento hielo #7fd3ff
-   TYPE: Archivo (rótulos) + Inter (texto). LAYOUT: una columna móvil, tarjetas por punto */
-:root{--bg:#0e1a2b;--panel:#16263d;--ink:#f4f6f8;--mute:#a9b6c8;--red:#d0102b;--ice:#7fd3ff;--ok:#3ccf8e;--warn:#ffb020;--line:#24364f}
+   IDEA: billete y cartel ferroviario de la RhB: banda roja, tinta nocturna alpina
+   PICTURE: tira del recorrido con tu posición; ficha con foto grande al avisar
+   COLOUR: noche #0e1a2b, rojo Glacier #d0102b, nieve #f4f6f8, hielo #7fd3ff
+   TYPE: Archivo (rótulos) + Inter (texto). LAYOUT: una columna móvil */
+:root{--bg:#0e1a2b;--panel:#16263d;--deep:#0c1626;--ink:#f4f6f8;--mute:#a9b6c8;--red:#d0102b;--ice:#7fd3ff;--ok:#3ccf8e;--warn:#ffb020;--line:#24364f}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
-body{padding-bottom:calc(90px + env(safe-area-inset-bottom));overflow-x:clip}
-h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.1}
-button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+body{padding-bottom:calc(120px + env(safe-area-inset-bottom));overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,system-ui,sans-serif;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px;background:transparent}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+input,select{font:inherit;font-size:16px;background:var(--deep);color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.btn{background:var(--ink);color:var(--bg);font-weight:700;padding:0 18px}
+.btn.red{background:var(--red);color:#fff}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.hidden{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <style>
-.top{background:var(--red);padding:calc(14px + env(safe-area-inset-top)) 0 14px}
-.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.top h1{font-size:20px;font-weight:800}
-.top small{display:block;font-size:13px;opacity:.9}
-.pill{font-size:13px;padding:6px 10px;border-radius:99px;background:rgba(0,0,0,.25);white-space:nowrap}
+.top{background:var(--red);padding:calc(12px + env(safe-area-inset-top)) 0 12px;position:sticky;top:0;z-index:5}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{font-size:19px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top small{display:block;font-size:13px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:13px;padding:6px 10px;border-radius:99px;background:rgba(0,0,0,.25);white-space:nowrap;flex:none}
 .pill.on{background:#0b3d24;color:#9ff5c9}
 </style>
 <header class="top"><div class="wrap">
-  <div><h1>Glacier Express · PE 902</h1><small>Brig 10:14 → tramo Disentis – St. Moritz</small></div>
+  <div><h1 id="hTitle">Guía de trenes panorámicos</h1><small id="hSub">Glacier Express · Bernina Express · Regionales RhB</small></div>
   <span class="pill" id="gpsPill">GPS apagado</span>
 </div></header>
 
+<!-- ========== SETUP: train selector ========== -->
 <style>
-.hero{padding:16px 0 8px}
+.setup{padding:18px 0 30px}
+.setup h2{font-size:26px;margin:6px 0 4px}
+.setup .lead{color:var(--mute);margin:0 0 14px}
+.trains{display:grid;gap:10px}
+.tr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);padding:12px 14px;border-radius:16px}
+.tr[aria-pressed=true]{border-color:var(--ice);box-shadow:0 0 0 2px var(--ice)}
+.tr .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:800 13px Archivo;color:#fff}
+.tr b{display:block;font-size:16px}.tr span{display:block;color:var(--mute);font-size:14px}
+.grp{margin:18px 0 6px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips button{background:var(--panel);border:1px solid var(--line);padding:0 14px;font-weight:600;font-variant-numeric:tabular-nums}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{display:inline-flex;background:var(--deep);border-radius:12px;padding:3px;flex-wrap:wrap}
+.seg button{padding:0 14px;min-height:40px;border-radius:10px;font-size:15px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+.go{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.go .btn{flex:1 1 200px;min-height:52px;font-size:17px}
+</style>
+<section class="wrap setup" id="setup">
+  <h2>¿En qué tren vas?</h2>
+  <p class="lead">Elige tren y sentido. La app te avisará por GPS de cada punto de interés, te dirá a qué lado mirar y te lo contará en audio.</p>
+  <div class="trains" id="trainList"></div>
+  <div class="grp">Hora de salida</div>
+  <div class="chips" id="depChips"></div>
+  <p class="hint" id="trainNote"></p>
+  <div class="grp">¿A qué lado del tren vas sentado al salir?</div>
+  <div class="seg" id="segSide0"><button data-v="L">◀ Izquierda</button><button data-v="R">Derecha ▶</button></div>
+  <p class="hint">En el sentido de la marcha. Si el tren cambia de sentido (Chur, a veces Brig), la app lo tiene en cuenta.</p>
+  <div class="go"><button class="btn red" id="goBtn">Empezar viaje</button><button class="btn ghost hidden" id="resumeBtn">Seguir viaje en curso</button></div>
+</section>
+
+<!-- ========== GUIDE ========== -->
+<style>
+.hero{padding:14px 0 6px}
 .route{background:var(--panel);border-radius:18px;padding:12px;border:1px solid var(--line)}
-.fig{position:relative;height:220px}
-.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.next{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:10px}
-.next h2{font-size:24px}
-.next .meta{color:var(--mute);font-size:14px}
-.big{font-family:Archivo,Inter,system-ui,sans-serif;font-weight:800;font-size:28px;white-space:nowrap;text-align:right}
+.fig{position:relative;height:200px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px}
+.next h2{font-size:22px}.next .meta{color:var(--mute);font-size:14px}
+.big{font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:26px;white-space:nowrap;text-align:right}
 .side{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px;padding:4px 10px;border-radius:99px;white-space:nowrap}
-.side.L{background:#3a1520;color:#ffb3c0}.side.R{background:#10314a;color:#a8e2ff}.side.B{background:#2a2f3a;color:#dfe5ee}
-.mine{font-size:13px;font-weight:600;margin-left:6px}.mine.y{color:var(--ok)}.mine.n{color:var(--warn)}
-.start{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
-.btn{background:var(--ink);color:var(--bg);font-weight:700;padding:0 18px;flex:1 1 auto}
-.btn.red{background:var(--red);color:#fff}
-.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.side.L{background:#3a1520;color:#ffb3c0}.side.R{background:#10314a;color:#a8e2ff}.side.B,.side.N{background:#2a2f3a;color:#dfe5ee}
+.mine{font-size:13px;font-weight:600;margin-left:4px}.mine.y{color:var(--ok)}.mine.n{color:var(--warn)}
+.ctl{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.ctl .btn{flex:1 1 auto}
 .note{color:var(--mute);font-size:13px;margin:8px 2px 0}
 </style>
+<div id="guide" class="hidden">
 <section class="wrap hero">
   <div class="route">
-    <div class="fig"><svg id="map" role="img" aria-label="Recorrido de Disentis a St. Moritz con tu posición"></svg></div>
+    <div class="fig"><svg id="map" role="img" aria-label="Recorrido con tu posición"></svg></div>
     <div class="next">
       <div><div class="meta" id="nextLabel">Próximo punto</div><h2 id="nextName">—</h2><div id="nextSide"></div></div>
       <div class="big" id="nextDist">—</div>
     </div>
-    <div class="start">
-      <button class="btn red" id="startBtn">Empezar viaje</button>
+    <div class="ctl">
+      <button class="btn red" id="startBtn">Activar avisos</button>
       <button class="btn ghost" id="setBtn" aria-expanded="false">Ajustes</button>
+      <button class="btn ghost" id="changeBtn">Cambiar tren</button>
     </div>
-    <p class="note" id="diag" style="color:#ffb020"></p><p class="note" id="status">Pulsa «Empezar viaje» con la pantalla encendida: activa GPS, voz y avisos. Si no hay GPS, avisa por horario.</p>
+    <p class="note" id="status">Pulsa «Activar avisos» con la pantalla encendida: activa GPS, sonido y avisos.</p>
   </div>
 </section>
 
 <style>
-.settings{display:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin:8px 0 4px}
+.settings{display:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:6px 14px;margin:8px 0 4px}
 .settings.open{display:block}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.row:last-of-type{border-bottom:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
 .row label{font-weight:600}.row small{display:block;color:var(--mute);font-weight:400;font-size:13px}
-.seg{display:inline-flex;background:#0c1626;border-radius:12px;padding:3px}
-.seg button{padding:0 12px;min-height:40px;border-radius:10px;font-size:14px;font-weight:600;color:var(--mute);background:transparent}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-select,input[type=number]{font-size:16px;background:#0c1626;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;max-width:180px}
+.dl{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.dl .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.dl .it span{font-size:14px}.dl .it small{display:block;color:var(--mute);font-size:12px}
+.dl button{background:var(--deep);border:1px solid var(--line);padding:0 12px;font-size:14px;font-weight:600;white-space:nowrap}
 </style>
 <section class="wrap"><div class="settings" id="settings">
-  <div class="row"><label>Mi ventana al salir de Disentis<small>Se invierte sola tras el cambio de sentido en Chur</small></label>
-    <div class="seg" id="segSide"><button data-v="L">Izquierda</button><button data-v="R">Derecha</button></div></div>
+  <div class="row"><label>Mi lado ahora mismo<small>En el sentido de la marcha. Corrígelo si no cuadra.</small></label>
+    <div class="seg" id="segSideNow"><button data-v="L">Izq.</button><button data-v="R">Der.</button></div></div>
   <div class="row"><label>Avisos<small>GPS, horario o ambos</small></label>
     <div class="seg" id="segMode"><button data-v="gps">GPS</button><button data-v="time">Horario</button><button data-v="both">Ambos</button></div></div>
   <div class="row"><label>Retraso del tren (min)<small>Ajusta los avisos por horario</small></label>
-    <input type="number" id="delay" inputmode="numeric" min="-30" max="180" step="1" value="0"></div>
-  <div class="row"><label>Lectura automática<small>Lee la explicación al avisar</small></label>
+    <input type="number" id="delay" inputmode="numeric" min="-30" max="240" step="1" value="0" style="width:90px"></div>
+  <div class="row"><label>Lectura automática<small>Reproduce la explicación al avisar</small></label>
     <div class="seg" id="segAuto"><button data-v="1">Sí</button><button data-v="0">No</button></div></div>
   <div class="row"><label>Voz</label><select id="voice"></select></div>
-  <div class="row"><label>Velocidad de lectura</label>
-    <div class="seg" id="segRate"><button data-v="0.9">Lenta</button><button data-v="1">Normal</button><button data-v="1.1">Rápida</button></div></div>
-  <div class="row"><label>Fotos sin conexión<small>Descárgalas con wifi antes de salir (túneles y poca cobertura)</small></label>
-    <button class="btn ghost" id="preload" style="flex:none">Descargar</button></div>
-  <div class="row"><label>Reiniciar avisos<small>Vuelve a marcar todos los puntos como pendientes</small></label>
-    <button class="btn ghost" id="reset" style="flex:none">Reiniciar</button></div>
+  <div class="row"><label>Velocidad</label>
+    <div class="seg" id="segRate"><button data-v="0.9">0,9×</button><button data-v="1">1×</button><button data-v="1.15">1,15×</button></div></div>
+  <div class="dl" id="dlList"><label style="font-weight:600">Descargar para usar sin conexión<small style="display:block;color:var(--mute);font-weight:400;font-size:13px">Fotos, textos y audios de cada tren. Hazlo con wifi antes de salir.</small></label></div>
+  <div class="row"><label>Reiniciar avisos<small>Marca todos los puntos como pendientes</small></label><button class="btn ghost" id="reset">Reiniciar</button></div>
+  <div class="row"><label>Diagnóstico</label><span id="diag" style="color:var(--mute);font-size:12px;text-align:right">—</span></div>
 </div></section>
 
 <style>
 .list{padding:8px 0 24px}
-.list h3.sec{font-size:15px;color:var(--mute);font-weight:700;margin:22px 2px 10px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px;scroll-margin-top:16px}
-.card.done{opacity:.6}.card.active{border-color:var(--ice);box-shadow:0 0 0 2px var(--ice)}
-.ph{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#1d3150,#0c1626)}
-.ph img{width:100%;height:100%;object-fit:cover;display:block}.ph [hidden]{display:none}
-.ph .cr{position:absolute;right:6px;bottom:6px;font-size:11px;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:6px;color:#fff;text-decoration:none}
-.ph .ld{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:14px;scroll-margin-top:80px}
+.card.done{opacity:.62}.card.active{border-color:var(--ice);box-shadow:0 0 0 2px var(--ice)}
+.ph{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#1d3150,#0c1626);display:block}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .fb{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center;padding:10px}
+.ph .cr{position:absolute;right:6px;bottom:6px;font-size:11px;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:6px;color:#fff;text-decoration:none;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cb{padding:12px 14px 14px}
 .ch{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .ch h3{font-size:20px}.t{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
 .tags{margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.tip{font-size:14px;color:var(--ice);margin:6px 0}
-.cb p{margin:6px 0 10px;color:#dbe3ee}
-.acts{display:flex;gap:8px;flex-wrap:wrap}
-.acts button{background:#0c1626;border:1px solid var(--line);padding:0 14px;font-weight:600;font-size:14px}
+.tip{font-size:15px;color:var(--ice);margin:6px 0}
+.txt{margin:6px 0 10px;color:#dbe3ee}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acts button{background:var(--deep);border:1px solid var(--line);padding:0 14px;font-weight:600;font-size:14px}
 .conf{font-size:12px;color:var(--mute)}
+.revq{background:#3a2a0a;color:#ffd58a;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+.revq .acts{margin-top:8px}.revq button{background:#ffd58a;color:#2a1c00;border:0}
 </style>
 <main class="wrap list" id="list"></main>
+</div>
 
+<!-- ========== SHEET (alert + full card) ========== -->
 <style>
-.alert{position:fixed;inset:auto 0 0 0;z-index:9;transform:translateY(110%);transition:transform .35s ease;padding:0 10px calc(10px + env(safe-area-inset-bottom))}
-.alert.show{transform:none}
-.alert .box{max-width:740px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:20px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;box-shadow:0 -6px 30px rgba(0,0,0,.45)}
-.arrow{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:var(--red);color:#fff;font:800 13px Archivo;text-align:center;line-height:1.1}
-.alert h3{font-size:20px}.alert .s{font-weight:700;font-size:15px}
-.alert .acts{grid-column:1/-1}.alert .acts button{background:#e3e8ee;border:0;color:var(--bg)}
-.foot{color:var(--mute);font-size:12px;padding:0 16px 24px;max-width:760px;margin:0 auto}
-.foot a{color:var(--ice)}
+.sheet{position:fixed;inset:0;z-index:20;display:none}
+.sheet.show{display:block}
+.sheet .bd{position:absolute;inset:0;background:rgba(5,10,18,.6)}
+.sheet .pn{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;border-top:3px solid var(--red);padding-bottom:calc(150px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+.sheet .ph{aspect-ratio:16/10}
+.sheet .hd{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:14px 16px 4px}
+.arrow{width:66px;height:66px;border-radius:16px;display:grid;place-items:center;background:var(--red);color:#fff;font:800 14px Archivo,Inter,sans-serif;text-align:center;line-height:1.1}
+.sheet h3{font-size:24px}.sheet .s{font-weight:700;font-size:15px;color:var(--ice)}
+.sheet .bdy{padding:4px 16px 10px}
+.sheet .x{position:absolute;top:10px;right:10px;z-index:2;background:rgba(0,0,0,.55);color:#fff;width:44px;border-radius:99px;font-size:20px}
 </style>
-<div class="alert" id="alert" role="alertdialog" aria-live="assertive">
-  <div class="box">
-    <div class="arrow" id="aArrow">IZQ</div>
-    <div><div class="s" id="aSide"></div><h3 id="aName"></h3></div>
-    <div class="acts"><button id="aPlay">▶ Escuchar</button><button id="aGo">Ver ficha</button><button id="aStop">Silenciar</button><button id="aClose">Cerrar</button></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sName">
+  <div class="bd" id="sheetBd"></div>
+  <div class="pn" id="sheetPn">
+    <button class="x" id="sheetX" aria-label="Cerrar">✕</button>
+    <div class="ph" id="sPh"></div>
+    <div class="hd"><div class="arrow" id="sArrow">IZQ</div><div><div class="s" id="sSide"></div><h3 id="sName"></h3></div></div>
+    <div class="bdy"><div id="sRev"></div><div class="tip" id="sTip"></div><div class="txt" id="sTxt"></div><div class="conf" id="sConf"></div></div>
   </div>
 </div>
-<style>
-.player{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:10;max-width:740px;margin:0 auto;background:#0c1626;border:1px solid var(--ice);border-radius:18px;padding:10px 12px;display:none;box-shadow:0 -6px 30px rgba(0,0,0,.5)}
-.player.show{display:block}
-.player .pt{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.player .ps{font-size:16px;line-height:1.4;margin:6px 0 2px;max-height:8.5em;overflow-y:auto}
-.player .pp{font-size:13px;color:var(--mute);margin:2px 0 8px}
-.player .bar{height:4px;background:var(--line);border-radius:4px;margin-bottom:8px;overflow:hidden}.player .bar i{display:block;height:100%;background:var(--ice);width:0}
-.player .pc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.player .pc button{background:#16263d;font-weight:700;font-size:18px}
-.alert.show~.player.show{bottom:calc(190px + env(safe-area-inset-bottom))}
-</style>
-<div class="player" id="player" aria-live="polite">
-  <div class="pt" id="pTitle"></div><div class="ps" id="pText"></div><div class="pp" id="pPos"></div><div class="bar"><i id="pBar"></i></div>
-  <div class="pc"><button id="pPrev" aria-label="Frase anterior">⏮</button><button id="pToggle" aria-label="Pausa">⏸</button><button id="pNext" aria-label="Frase siguiente">⏭</button><button id="pStop" aria-label="Parar">⏹</button></div>
-</div>
-<p class="foot">Lado indicado siempre <b>en el sentido de la marcha</b>. En Chur el tren cambia de sentido: quien iba a la izquierda pasa a ir a la derecha (la app lo corrige sola). Horas aproximadas para el PE 902 (horario de invierno); coordenadas y lados marcados «aprox.» no están verificados in situ. Fotos: Wikipedia / Wikimedia Commons, cargadas en vivo.</p>
 
+<!-- ========== PLAYER ========== -->
+<style>
+.player{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;max-width:744px;margin:0 auto;background:var(--deep);border:1px solid var(--ice);border-radius:18px;padding:10px 12px;display:none;box-shadow:0 -6px 30px rgba(0,0,0,.5)}
+.player.show{display:block}
+.pt{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;margin:6px 0}
+.pr input{min-height:28px;padding:0;border:0;background:transparent;accent-color:var(--ice);width:100%}
+.pc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pc button{background:var(--panel);font-weight:700;font-size:16px}
+</style>
+<div class="player" id="player" aria-label="Reproductor">
+  <div class="pt" id="pTitle"></div>
+  <div class="pr"><span id="pCur">0:00</span><input type="range" id="pSeek" min="0" max="100" step="0.1" value="0" aria-label="Posición"><span id="pDur">0:00</span></div>
+  <div class="pc"><button id="pBack" aria-label="Retroceder 15 segundos">−15 s</button><button id="pToggle" aria-label="Pausa">❚❚</button><button id="pFwd" aria-label="Avanzar 15 segundos">+15 s</button><button id="pStop" aria-label="Parar">■</button></div>
+</div>
+<audio id="au" preload="auto" playsinline></audio>
+
+<script src="data.js"></script>
 <script>
 {
-
-const D={};function diag(k,v){D[k]=v;const el=document.getElementById('diag');if(el)el.textContent='Diagnóstico · '+Object.entries(D).map(([a,b])=>a+': '+b).join(' · ')}
-window.addEventListener('error',e=>diag('error JS',e.message));
-// ---------- DATA ----------
-// side: L izquierda / R derecha / B ambos / N no aplica — en sentido de la marcha
-// conf: v = coincidencia de varias fuentes; a = aproximado por geografía
-const POIS=[
-{id:'disentis',name:'Monasterio de Disentis',t:'13:14',lat:46.7037,lon:8.8547,r:1.2,side:'L',conf:'a',sec:'Surselva: valle del Rin Anterior',
- img:['de:Kloster Disentis','en:Disentis Abbey'],
- tip:'Al arrancar, el gran edificio blanco en la ladera sobre la estación.',
- txt:'El monasterio benedictino de Disentis domina el pueblo desde la ladera. Fue fundado hacia el año 700 y es uno de los más antiguos de Suiza que siguen en funcionamiento. El edificio barroco actual, de fachada blanca y alargada, se levantó a finales del siglo diecisiete. Disentis, Mustér en romanche, marca también el cambio de compañía ferroviaria: aquí termina la Matterhorn Gotthard Bahn y empieza el Ferrocarril Rético.'},
-{id:'trun',name:'Trun y la Liga Gris',t:'13:27',lat:46.7433,lon:8.9860,r:1.5,side:'B',conf:'a',sec:'Surselva: valle del Rin Anterior',
- img:['de:Trun GR','en:Trun, Switzerland'],
- tip:'Pueblo a ambos lados; el valle es ancho y abierto hacia el este.',
- txt:'En Trun se fundó en 1424 la Liga Gris, el Grauer Bund, bajo un arce según la tradición. Esa alianza de comunidades alpinas dio nombre al cantón: Graubünden, los Grisones. Estás en plena zona de habla romanche, la cuarta lengua nacional de Suiza, que verás en los rótulos de las estaciones.'},
-{id:'ilanz',name:'Ilanz / Glion',t:'13:42',lat:46.7740,lon:9.2050,r:1.5,side:'B',conf:'a',sec:'Surselva: valle del Rin Anterior',
- img:['de:Ilanz','en:Ilanz'],
- tip:'Prepárate: en unos minutos empieza la garganta del Rin, a la izquierda.',
- txt:'Ilanz presume de ser la primera ciudad del Rin. Es una pequeña villa medieval con restos de muralla y casas señoriales. A partir de aquí el valle se estrecha y el tren se pega al río para entrar en la Ruinaulta, la garganta del Rin.'},
-{id:'ruinaulta',name:'Ruinaulta, garganta del Rin',t:'13:50',lat:46.7990,lon:9.2850,r:2.5,side:'L',conf:'v',sec:'Ruinaulta: el Gran Cañón suizo',
- img:['de:Ruinaulta','en:Rhine Gorge (Switzerland)'],
- tip:'Lado izquierdo: paredes blancas de caliza y el río turquesa junto a la vía.',
- txt:'Entras en la Ruinaulta, conocida como el Gran Cañón suizo. Se formó tras el derrumbe de Flims, hace unos diez mil años, el mayor deslizamiento de tierra conocido de los Alpes: miles de millones de metros cúbicos de roca bloquearon el valle y el Rin ha tardado milenios en abrirse paso. El resultado son acantilados blancos de varios cientos de metros, con formas caprichosas, y el río serpenteando sin carretera alguna en el fondo: solo el tren y los caminos de excursionistas.'},
-{id:'ilspir',name:'Mirador Il Spir (Conn)',t:'13:55',lat:46.8105,lon:9.3005,r:2,side:'L',conf:'a',sec:'Ruinaulta: el Gran Cañón suizo',
- img:['de:Conn (Flims)','de:Ruinaulta'],
- tip:'Mira arriba a la izquierda, en lo alto del borde del cañón.',
- txt:'En lo alto del borde norte del cañón, cerca de Conn, sobresale la plataforma Il Spir, que significa el vencejo en romanche. Es un mirador triangular que vuela sobre el vacío, a unos cuatrocientos metros por encima del Rin. Desde allí la vista es justo la inversa: el tren rojo como una línea diminuta en el fondo de la garganta.'},
-{id:'versam',name:'Versam-Safien',t:'13:58',lat:46.8060,lon:9.3350,r:1.5,side:'L',conf:'a',sec:'Ruinaulta: el Gran Cañón suizo',
- img:['de:Bahnhof Versam-Safien','de:Safiental'],
- tip:'Estación solitaria en el fondo del cañón; los meandros siguen a la izquierda.',
- txt:'La estación de Versam-Safien está en mitad de la nada, al pie de los acantilados. Desde aquí sube el valle de Safien, uno de los más remotos de los Grisones, habitado por los walser, colonos de habla alemana que llegaron desde el Valais en la Edad Media.'},
-{id:'reichenau',name:'Reichenau: nace el Rin Alpino',t:'14:12',lat:46.8233,lon:9.4093,r:1.5,side:'B',conf:'a',sec:'Hacia Chur',
- img:['de:Reichenau GR','en:Reichenau, Switzerland'],
- tip:'Busca la confluencia de dos ríos y el castillo junto al puente.',
- txt:'En Reichenau se unen el Rin Anterior, que acabas de seguir, y el Rin Posterior, que baja del sur. Desde aquí el río se llama Rin Alpino. Junto a la confluencia está el castillo de Reichenau, donde en 1793 el futuro rey de Francia Luis Felipe trabajó como profesor bajo nombre falso, huyendo de la Revolución.'},
-{id:'chur',name:'Chur: cambio de sentido',t:'14:25',lat:46.8530,lon:9.5290,r:1.5,side:'N',conf:'v',flip:true,sec:'Hacia Chur',
- img:['de:Chur','en:Chur'],
- tip:'El tren sale marcha atrás: tu ventana cambia de lado respecto a la marcha.',
- txt:'Chur es la capital de los Grisones y presume de ser la ciudad más antigua de Suiza, con restos de poblamiento de hace más de diez mil años. Su casco antiguo y la catedral quedan cerca de la estación. Aquí el Glacier Express invierte el sentido de marcha: volverás un tramo hacia Reichenau y luego girarás al sur. A partir de ahora, quien iba sentado a la izquierda va a la derecha, y al revés.'},
-{id:'rhazuns',name:'Castillo de Rhäzüns',t:'14:48',lat:46.7950,lon:9.4010,r:1.5,side:'L',conf:'a',sec:'Domleschg: el valle de los castillos',
- img:['de:Schloss Rhäzüns','en:Rhäzüns Castle'],
- tip:'Sobre una roca junto al Rin Posterior.',
- txt:'El castillo de Rhäzüns se alza sobre una roca encima del Rin Posterior. Es uno de los más antiguos de la región y estuvo durante siglos en manos de los Habsburgo como enclave austriaco en plena tierra grisona. Es el aperitivo del Domleschg, el valle con mayor densidad de castillos de Suiza.'},
-{id:'domleschg',name:'Castillos del Domleschg',t:'14:55',lat:46.7250,lon:9.4300,r:3,side:'L',conf:'a',sec:'Domleschg: el valle de los castillos',
- img:['de:Domleschg','de:Schloss Ortenstein'],
- tip:'En la ladera izquierda (este): torres y castillos entre bosques y pueblos.',
- txt:'El Domleschg es la ladera soleada al otro lado del Rin Posterior. En pocos kilómetros se concentran una veintena de castillos y ruinas, como Ortenstein, Rietberg o Fürstenau, la ciudad más pequeña de Suiza. Controlaban la ruta comercial hacia los pasos del Splügen y del San Bernardino.'},
-{id:'thusis',name:'Thusis y la Viamala',t:'15:00',lat:46.6977,lon:9.4400,r:1.5,side:'R',conf:'a',sec:'Línea del Albula · Patrimonio UNESCO',
- img:['de:Thusis','de:Viamala'],
- tip:'Al sur se abre la boca de la Viamala; el tren gira al este.',
- txt:'Thusis es la puerta de la Viamala, el camino malo, una garganta tan estrecha que durante siglos fue el tramo más temido de la ruta hacia Italia. Aquí empieza la línea del Albula, que desde 2008 es Patrimonio Mundial de la UNESCO junto a la del Bernina. Inaugurada en 1903, sube más de mil metros hasta la Engadina sin cremallera, solo con curvas, viaductos y túneles helicoidales.'},
-{id:'schin',name:'Garganta de Schin',t:'15:08',lat:46.6850,lon:9.4850,r:2,side:'B',conf:'a',sec:'Línea del Albula · Patrimonio UNESCO',
- img:['de:Schinschlucht','de:Albulabahn'],
- tip:'Túneles y galerías colgadas sobre el Albula; ventanas a ambos lados.',
- txt:'En la garganta de Schin el tren avanza colgado de la pared, entrando y saliendo de túneles y galerías, muy por encima del río Albula. Fue uno de los tramos más difíciles de construir: la roca es inestable y hubo que proteger la vía de desprendimientos.'},
-{id:'solis',name:'Viaducto de Solis',t:'15:18',lat:46.6797,lon:9.5276,r:1.2,side:'B',conf:'a',sec:'Línea del Albula · Patrimonio UNESCO',
- img:['de:Soliser Viadukt','en:Solis Viaduct'],
- tip:'Lo cruzas: mira hacia abajo, el río está a unos 89 metros.',
- txt:'Ahora cruzas el viaducto de Solis, el puente más alto de la línea del Albula: unos ochenta y nueve metros sobre el río. Su gran arco central, de cuarenta y dos metros de luz, fue en 1902 una de las mayores bóvedas de piedra de su tiempo. Desde dentro del tren apenas se ve el puente, pero sí el abismo bajo las ventanas.'},
-{id:'tiefencastel',name:'Tiefencastel',t:'15:28',lat:46.6603,lon:9.5776,r:1.5,side:'B',conf:'a',sec:'Línea del Albula · Patrimonio UNESCO',
- img:['de:Tiefencastel','de:St. Stephan (Tiefencastel)'],
- tip:'La iglesia barroca blanca sobre la colina del pueblo.',
- txt:'Tiefencastel está en el cruce de los valles del Albula y del Julia, que baja del paso del Julier. Destaca la iglesia barroca de San Esteban, blanca y en lo alto de un promontorio. Aquí empieza el tramo más espectacular: Schmitten, el viaducto del Landwasser y la subida helicoidal hacia Bergün.'},
-{id:'schmitten',name:'Viaducto de Schmittentobel',t:'15:35',lat:46.6660,lon:9.6600,r:1.2,side:'B',conf:'a',sec:'Landwasser y Filisur',
- img:['de:Schmittentobel-Viadukt','de:Albulabahn'],
- tip:'Aviso previo: en dos o tres minutos llega el Landwasser.',
- txt:'Cruzas el viaducto de Schmittentobel, un puente de piedra de siete arcos sobre un barranco. Es el hermano menos famoso del Landwasser, que llega en un par de minutos. Prepárate para cambiar de ventana si hace falta.'},
-{id:'landwasser',name:'Viaducto del Landwasser',t:'15:38',lat:46.6806,lon:9.6756,r:1.5,side:'R',conf:'a',sec:'Landwasser y Filisur',
- img:['de:Landwasserviadukt','en:Landwasser Viaduct'],
- tip:'La mayoría recomienda la derecha; desde la curva de aproximación se ve el puente entrando en la roca.',
- txt:'Este es el gran icono del viaje: el viaducto del Landwasser. Mide sesenta y cinco metros de alto y unos ciento cuarenta de largo, y describe una curva cerrada de cien metros de radio antes de meterse directamente en un túnel excavado en la pared. Se construyó entre 1901 y 1902 sin andamios de suelo: los pilares se levantaron con grúas apoyadas en torres de acero que quedaron embebidas en la piedra. Mira en la curva de aproximación: es el momento de ver los arcos y el túnel a la vez.'},
-{id:'filisur',name:'Filisur',t:'15:41',lat:46.6730,lon:9.6860,r:1.2,side:'B',conf:'a',sec:'Landwasser y Filisur',
- img:['de:Filisur','en:Filisur'],
- tip:'Enlace hacia Davos; el pueblo de casas engadinesas a ambos lados.',
- txt:'Filisur es el enlace con la línea de Davos. El pueblo conserva casas de estilo engadinés, con muros gruesos y esgrafiados decorativos. A partir de aquí el tren sube fuerte por el valle del Albula hacia Bergün.'},
-{id:'bergun',name:'Bergün / Bravuogn',t:'15:58',lat:46.6290,lon:9.7470,r:1.5,side:'B',conf:'a',sec:'Subida helicoidal y túnel del Albula',
- img:['de:Bergün/Bravuogn','en:Bergün/Bravuogn'],
- tip:'Junto a la vía, el Museo del Ferrocarril del Albula.',
- txt:'Bergün es uno de los pueblos más bonitos de la línea, con casas engadinesas y una torre medieval. Junto a la estación está el Museo del Ferrocarril del Albula, con un simulador de la locomotora Cocodrilo. En invierno, la carretera del paso del Albula entre Preda y Bergün se convierte en una pista de trineo de unos seis kilómetros, y el tren sube a los trineistas de vuelta.'},
-{id:'helix',name:'Hélice Bergün – Preda',t:'16:03',lat:46.6060,lon:9.7700,r:2.2,side:'B',conf:'a',sec:'Subida helicoidal y túnel del Albula',
- img:['de:Albulabahn','en:Albula Railway'],
- tip:'Busca la vía que acabas de recorrer en otro nivel, a un lado y al otro.',
- txt:'Entre Bergün y Preda el tren gana unos cuatrocientos metros de altura en una distancia en línea recta muy corta. Para lograrlo, la vía se enrosca sobre sí misma con túneles helicoidales, curvas de herradura y varios viaductos. Fíjate en las ventanas: verás tramos de vía por encima o por debajo de ti que acabas de recorrer o que vas a recorrer en unos minutos. Es la obra maestra de la línea del Albula.'},
-{id:'albula',name:'Túnel del Albula',t:'16:10',lat:46.5900,lon:9.7740,r:1.2,side:'N',conf:'a',sec:'Subida helicoidal y túnel del Albula',
- img:['de:Albulatunnel','en:Albula Tunnel'],
- tip:'Unos minutos a oscuras bajo el paso del Albula.',
- txt:'En Preda el tren entra en el túnel del Albula, de casi cinco kilómetros novecientos metros. En su interior alcanza unos mil ochocientos veinte metros, el punto más alto de la línea. Al otro lado espera otro mundo: la Engadina, un alto valle ancho y luminoso a más de mil setecientos metros.'},
-{id:'spinas',name:'Spinas y Val Bever',t:'16:20',lat:46.5610,lon:9.8530,r:2,side:'B',conf:'a',sec:'Engadina',
- img:['de:Bever GR','de:Val Bever'],
- tip:'Sales del túnel a un valle alpino abierto; bosques de alerces y pinos.',
- txt:'Al salir del túnel estás en Spinas, en el Val Bever, ya en la Engadina. Es zona de habla romanche y de grandes paisajes de alta montaña: alerces, pinos cembros y, en invierno, pistas de esquí de fondo que acompañan al tren. Ten en cuenta que en diciembre el sol se pone pronto y la luz aquí ya es de atardecer.'},
-{id:'samedan',name:'Samedan',t:'16:29',lat:46.5340,lon:9.8720,r:1.5,side:'B',conf:'a',sec:'Engadina',
- img:['de:Samedan','en:Samedan'],
- tip:'Al fondo, el macizo del Bernina; el aeródromo queda en la llanura.',
- txt:'Samedan es la capital administrativa de la Alta Engadina y tiene el aeródromo más alto de Europa, a unos mil setecientos metros. Al sur se abre el valle hacia Pontresina y el macizo del Bernina, el único cuatromil de los Alpes orientales.'},
-{id:'celerina',name:'Celerina / Schlarigna',t:'16:33',lat:46.5100,lon:9.8580,r:1.2,side:'B',conf:'a',sec:'Engadina',
- img:['de:Celerina/Schlarigna','en:Celerina/Schlarigna'],
- tip:'Aquí terminan la pista de bobsleigh olímpica y el Cresta Run.',
- txt:'En Celerina termina la pista olímpica de bobsleigh de St. Moritz, la única del mundo de hielo natural, que se rehace cada invierno a mano. También acaba aquí el Cresta Run, el famoso tobogán de cabeza. La iglesia de San Gian, con su torre truncada, se ve aislada en el prado.'},
-{id:'stmoritz',name:'St. Moritz',t:'16:37',lat:46.4980,lon:9.8460,r:1.5,side:'L',conf:'a',sec:'Engadina',
- img:['de:St. Moritz','de:St. Moritzersee'],
- tip:'El lago a la izquierda al llegar; el pueblo en la ladera de enfrente.',
- txt:'Llegas a St. Moritz, a unos mil setecientos setenta y cinco metros. Aquí nació el turismo de invierno en 1864 y se celebraron los Juegos Olímpicos de invierno de 1928 y 1948. En invierno el lago se congela y acoge carreras de caballos sobre hielo y polo en la nieve. Fin del recorrido: gracias por viajar con esta guía.'}
-];
-
-// ---------- STATE ----------
-const LS='gexGuide.v1';
-const st=Object.assign({side:'L',mode:'both',delay:0,auto:'1',rate:'1',voice:'',done:{},flipped:false},(()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}})());
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
-let pos=null,watchId=null,running=false,wake=null,audioCtx=null,current=null,timer=null;
-const $=s=>document.querySelector(s);
+const G=window.GUIDE;const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS='gxGuide.v2';
+const st=Object.assign({train:'gex-e',dep:'08:52',side:'L',revs:{},done:{},mode:'both',delay:0,auto:'1',voice:G.voices[0].id,rate:'1',dl:{},active:false},
+  (()=>{try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return{}}})());
+if(!G.voices.find(v=>v.id===st.voice))st.voice=G.voices[0].id;
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+const D={};function diag(k,v){D[k]=v;$('#diag').textContent=Object.entries(D).map(([a,b])=>a+': '+b).join(' · ')}
+window.addEventListener('error',e=>diag('error',e.message));
+
+// ---------- ROUTE MODEL ----------
+const FAMC={'Glacier Express':'#d0102b','Bernina Express':'#c0392b','Regional RhB · Bernina':'#1667b7','Regional RhB · Albula':'#1667b7'};
+const flip=s=>s==='L'?'R':s==='R'?'L':s;
+let T=null,R=[];
+function buildRoute(){
+  T=G.trains.find(t=>t.id===st.train)||G.trains[0];
+  const base=G.routes[T.route],tot=base[base.length-1][1];
+  const seq=T.dir>0?base.map(([id,t])=>[id,t]):base.slice().reverse().map(([id,t])=>[id,tot-t]);
+  R=seq.map(([id,t],i)=>{const p=G.pois[id];let s=T.dir>0?p.s:flip(p.s);if(i===0||i===seq.length-1&&s==='N')s=i===0?'B':s;
+    const rev=(i>0&&i<seq.length-1)?p.rev:'';return {id,t,i,p,s,rev}});
+}
+function mineAt(i){ // my window side (relative to travel) at route index i
+  let s=st.side;for(const e of R){if(e.i>=i)break;if(e.rev==='yes'||(e.rev==='maybe'&&st.revs[e.id]===1))s=flip(s)}return s}
+function hm(t){const[h,m]=t.split(':').map(Number);return h*60+m}
+function fmt(m){m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
+function eta(e){return st.dep?hm(st.dep)+e.t+Number(st.delay||0):null}
+const SL={L:'◀ Izquierda',R:'Derecha ▶',B:'Ambos lados',N:'—'};
+function sideBadge(e){
+  const m=(e.s==='L'||e.s==='R')?(mineAt(e.i)===e.s):null;
+  return `<span class="side ${e.s}">${SL[e.s]}</span>`+(m===null?'':`<span class="mine ${m?'y':'n'}">${m?'Tu ventana':'Lado opuesto: asómate al otro lado'}</span>`);
+}
+
+// ---------- SETUP VIEW ----------
+let pick={train:st.train,dep:st.dep,side:st.side};
+function renderSetup(){
+  $('#trainList').innerHTML=G.trains.map(t=>`<button class="tr" data-t="${t.id}" aria-pressed="${t.id===pick.train}"><span class="ic" style="background:${FAMC[t.fam]||'#555'}">${t.fam.startsWith('Glacier')?'GEX':t.fam.startsWith('Bernina')?'BEX':'RhB'}</span><span><b>${esc(t.fam)}</b><span>${esc(t.from)} → ${esc(t.to)}</span></span></button>`).join('');
+  const t=G.trains.find(x=>x.id===pick.train);
+  if(!t.deps.includes(pick.dep)&&t.deps.length&&!pick.custom)pick.dep=t.def;
+  $('#depChips').innerHTML=t.deps.map(d=>`<button data-d="${d}" aria-pressed="${d===pick.dep}">${d}</button>`).join('')+
+    `<input type="time" id="depIn" value="${esc(pick.dep||'')}" aria-label="Otra hora de salida" style="width:130px">`;
+  $('#trainNote').textContent=t.note;
+  document.querySelectorAll('#segSide0 button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===pick.side)));
+  $('#resumeBtn').classList.toggle('hidden',!(st.active&&Object.keys(st.done).length));
+}
+$('#trainList').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;pick.train=b.dataset.t;pick.custom=false;const t=G.trains.find(x=>x.id===pick.train);pick.dep=t.def||'';renderSetup();document.querySelector('#depChips').scrollIntoView({behavior:'smooth',block:'center'})});
+$('#depChips').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;pick.dep=b.dataset.d;pick.custom=false;renderSetup()});
+$('#depChips').addEventListener('change',e=>{if(e.target.id==='depIn'){pick.dep=e.target.value;pick.custom=true;renderSetup()}});
+$('#segSide0').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick.side=b.dataset.v;renderSetup()});
+$('#goBtn').addEventListener('click',()=>{
+  if(pick.train!==st.train||pick.dep!==st.dep){st.done={};st.revs={}}
+  Object.assign(st,{train:pick.train,dep:pick.dep,side:pick.side,active:true});save();showGuide();start();
+});
+$('#resumeBtn').addEventListener('click',()=>{showGuide();start()});
+$('#changeBtn').addEventListener('click',()=>{stop();pick={train:st.train,dep:st.dep,side:st.side};showSetup()});
+function showSetup(){$('#setup').classList.remove('hidden');$('#guide').classList.add('hidden');$('#hTitle').textContent='Guía de trenes panorámicos';$('#hSub').textContent='Glacier Express · Bernina Express · Regionales RhB';renderSetup();scrollTo(0,0)}
+function showGuide(){buildRoute();$('#setup').classList.add('hidden');$('#guide').classList.remove('hidden');
+  $('#hTitle').textContent=T.fam;$('#hSub').textContent=`${T.from} → ${T.to}${st.dep?' · sale '+st.dep:''}`;
+  renderList();renderDl();updateNext();drawMap();scrollTo(0,0)}
+
+// ---------- LIST ----------
+function photo(p,big){
+  return `<div class="ph"><div class="fb" aria-hidden="true">Foto no disponible sin conexión</div>${p.img?`<img src="${esc(p.img)}" alt="${esc(p.n)}" ${big?'':'loading="lazy"'} decoding="async" onerror="this.remove()" style="position:relative">`:''}${p.ip?`<a class="cr" href="${esc(p.ip)}" target="_blank" rel="noopener">Foto: ${esc(p.ia||'Wikimedia')} · ${esc(p.il)}</a>`:''}</div>`;
+}
+function renderList(){
+  $('#list').innerHTML=R.map(e=>{const p=e.p,et=eta(e);
+    return `<article class="card${st.done[e.id+'@'+e.i]?' done':''}" id="c-${e.i}">${photo(p)}
+    <div class="cb"><div class="ch"><h3>${esc(p.n)}</h3><span class="t">${et!==null?'~'+fmt(et):''}</span></div>
+    <div class="tags">${sideBadge(e)}</div>
+    ${e.rev?`<div class="revq">${e.rev==='yes'?'Aquí el tren cambia de sentido de marcha.':'Aquí el tren puede cambiar de sentido de marcha.'}</div>`:''}
+    <div class="tip">${esc(p.tip)}</div><div class="txt">${esc(p.txt)}</div>
+    <div class="acts"><button data-play="${e.i}">▶ Escuchar</button><button data-open="${e.i}">Ver ficha</button><button data-here="${e.i}">Estoy aquí</button><span class="conf">${p.c==='v'?'Lado contrastado':'Lado y posición aprox.'}</span></div></div></article>`}).join('');
+}
+function refreshCards(){R.forEach(e=>{const c=document.getElementById('c-'+e.i);if(!c)return;c.querySelector('.tags').innerHTML=sideBadge(e);c.classList.toggle('done',!!st.done[e.id+'@'+e.i])})}
+const isDone=e=>!!st.done[e.id+'@'+e.i];const setDone=e=>{st.done[e.id+'@'+e.i]=1};
+
+// ---------- AUDIO ----------
+const au=$('#au');
+function wavURL(sec,freqs){const sr=22050,n=Math.floor(sr*sec),b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const t=i/sr,seg=Math.min(Math.floor(t/(sec/freqs.length)),freqs.length-1),lt=t-seg*(sec/freqs.length),env=Math.max(0,1-lt/(sec/freqs.length));v.setInt16(44+i*2,Math.sin(2*Math.PI*freqs[seg]*t)*env*0.55*32767,true)}
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+const CHIME=wavURL(0.8,[784,1047]);
+const aurl=id=>`audio/${st.voice}/${id}.mp3`;
+let Q=[],qi=0,mainPoi=null,curE=null;
+function playQueue(items,title,e){Q=items;qi=0;mainPoi=e||null;curE=e||null;$('#pTitle').textContent=title;$('#player').classList.add('show');playItem();setMeta(title,e)}
+function playItem(){if(qi>=Q.length){$('#pToggle').textContent='▶';return}
+  const it=Q[qi];au.src=it.src;au.playbackRate=it.main?Number(st.rate)||1:1;au.dataset.main=it.main?'1':'';
+  const pr=au.play();if(pr)pr.then(()=>diag('audio','ok')).catch(err=>{diag('audio','bloqueado: '+err.name);$('#pToggle').textContent='▶';if(err.name==='NotAllowedError')$('#status').textContent='iOS ha bloqueado el sonido automático: pulsa ▶ en el reproductor.'});}
+au.addEventListener('ended',()=>{qi++;playItem()});
+au.addEventListener('error',()=>{diag('audio','no se pudo cargar '+(Q[qi]&&Q[qi].src||''));qi++;playItem()});
+au.addEventListener('play',()=>{$('#pToggle').textContent='❚❚'});au.addEventListener('pause',()=>{$('#pToggle').textContent='▶'});
+const mmss=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+au.addEventListener('timeupdate',()=>{if(!au.dataset.main){$('#pCur').textContent='aviso';return}$('#pCur').textContent=mmss(au.currentTime);$('#pDur').textContent=mmss(au.duration);if(!seeking&&au.duration)$('#pSeek').value=au.currentTime/au.duration*100});
+let seeking=false;$('#pSeek').addEventListener('input',()=>{seeking=true});$('#pSeek').addEventListener('change',()=>{if(au.duration&&au.dataset.main)au.currentTime=$('#pSeek').value/100*au.duration;seeking=false});
+function jump(d){if(!au.dataset.main){qi=Q.findIndex(x=>x.main);if(qi<0)return;playItem();return}au.currentTime=Math.max(0,Math.min((au.duration||0)-0.5,au.currentTime+d))}
+$('#pBack').addEventListener('click',()=>jump(-15));$('#pFwd').addEventListener('click',()=>jump(15));
+$('#pToggle').addEventListener('click',()=>{if(au.paused){if(qi>=Q.length){qi=Math.max(0,Q.findIndex(x=>x.main));playItem()}else au.play().catch(()=>{})}else au.pause()});
+$('#pStop').addEventListener('click',()=>{au.pause();Q=[];$('#player').classList.remove('show')});
+function setMeta(title,e){try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title,artist:T?T.fam:'Guía',album:T?`${T.from} → ${T.to}`:'',artwork:e&&e.p.img?[{src:e.p.img,sizes:'960x640',type:'image/jpeg'}]:[]});
+  navigator.mediaSession.setActionHandler('seekbackward',()=>jump(-15));navigator.mediaSession.setActionHandler('seekforward',()=>jump(15));
+  navigator.mediaSession.setActionHandler('play',()=>au.play());navigator.mediaSession.setActionHandler('pause',()=>au.pause())}}catch(err){}}
+function narrate(e,withSide){
+  const items=[];
+  if(withSide){items.push({src:CHIME});if(e.rev==='yes')items.push({src:aurl('_rev')});
+    if(e.s==='L'||e.s==='R'||e.s==='B'){items.push({src:aurl('_'+e.s)});if(e.s!=='B')items.push({src:aurl(mineAt(e.i)===e.s?'_mine':'_other')})}}
+  items.push({src:aurl(e.id),main:true});
+  playQueue(items,e.p.n,e);
+}
+
+// ---------- SHEET ----------
+function openSheet(e,alerting){
+  const p=e.p;$('#sPh').outerHTML=`<div class="ph" id="sPh">${photo(p,true).slice(16)}`;
+  $('#sArrow').textContent={L:'◀ IZQ',R:'DER ▶',B:'AMBOS',N:'INFO'}[e.s];$('#sArrow').style.background=e.s==='L'?'#d0102b':e.s==='R'?'#1667b7':'#4a5568';
+  const m=(e.s==='L'||e.s==='R')?(mineAt(e.i)===e.s):null;
+  $('#sSide').textContent=(e.s==='N'?'Aviso':({L:'Mira a la izquierda',R:'Mira a la derecha',B:'Mira a ambos lados'}[e.s]))+(m===null?'':m?' · tu ventana':' · lado opuesto');
+  $('#sName').textContent=p.n;$('#sTip').textContent=p.tip;$('#sTxt').textContent=p.txt;
+  $('#sConf').textContent=(p.c==='v'?'Lado contrastado con varias fuentes. ':'Lado y posición aproximados. ')+(et=>et!==null?'Hora estimada ~'+fmt(et)+'.':'')(eta(e));
+  $('#sRev').innerHTML=e.rev==='maybe'&&!(e.id in st.revs)?`<div class="revq">Aquí el tren puede cambiar de sentido de marcha. ¿Tu ventana ha pasado al otro lado?<div class="acts"><button data-rev="1">Sí, ha cambiado</button><button data-rev="0">No</button></div></div>`
+    :e.rev==='yes'?`<div class="revq">Aquí el tren cambia de sentido: desde ahora tu ventana queda a la ${mineAt(e.i+1)==='L'?'izquierda':'derecha'} de la marcha.</div>`:'';
+  $('#sheet').classList.add('show');$('#sheetPn').scrollTop=0;curE=e;
+}
+function closeSheet(){$('#sheet').classList.remove('show')}
+$('#sheetX').addEventListener('click',closeSheet);$('#sheetBd').addEventListener('click',closeSheet);
+$('#sRev').addEventListener('click',ev=>{const b=ev.target.closest('[data-rev]');if(!b||!curE)return;if(b.dataset.rev==='1')st.revs[curE.id]=1;else st.revs[curE.id]=0;save();refreshCards();updateNext();openSheet(curE)});
+
+// ---------- TRIGGER ----------
+function trigger(e,manual){
+  if(!manual){R.slice(0,e.i+1).forEach(setDone);if(e.rev==='yes')st.revs[e.id]=1;save();refreshCards()}
+  document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));const c=document.getElementById('c-'+e.i);if(c)c.classList.add('active');
+  openSheet(e,true);
+  if(st.auto==='1'||manual)narrate(e,true);else playQueue([{src:CHIME}],e.p.n,e);
+  updateNext();drawMap();
+}
+const nextPending=()=>R.find(e=>!isDone(e));
 
 // ---------- GEO ----------
-const R=6371,rad=d=>d*Math.PI/180;
-function dist(a,b,c,d){const x=rad(c-a),y=rad(d-b);const h=Math.sin(x/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const flipIdx=POIS.findIndex(p=>p.flip);
-function sideFor(p,idx){ // side relative to user's window
-  if(p.side==='B'||p.side==='N')return null;
-  const after=idx>flipIdx;const mine=after?(st.side==='L'?'R':'L'):st.side;
-  return p.side===mine;
-}
-function sideBadge(p,i){
-  const lab={L:'◀ Izquierda',R:'Derecha ▶',B:'Ambos lados',N:'—'}[p.side];
-  const m=sideFor(p,i);
-  const mine=m===null?'':`<span class="mine ${m?'y':'n'}">${m?'Tu ventana':'Lado opuesto: asómate al otro lado'}</span>`;
-  return `<span class="side ${p.side==='N'?'B':p.side}">${lab}</span>${mine}`;
-}
-function hm(t){const[h,m]=t.split(':').map(Number);return h*60+m}
-function nowMin(){const d=new Date();return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
-
-// ---------- RENDER LIST ----------
-function render(){
-  let sec='',html='';
-  POIS.forEach((p,i)=>{
-    if(p.sec!==sec){sec=p.sec;html+=`<h3 class="sec">${esc(sec)}</h3>`}
-    html+=`<article class="card${st.done[p.id]?' done':''}" id="c-${p.id}">
-      <div class="ph"><div class="ld">Cargando foto…</div><img alt="${esc(p.name)}" hidden><a class="cr" hidden target="_blank" rel="noopener">Wikimedia</a></div>
-      <div class="cb"><div class="ch"><h3>${esc(p.name)}</h3><span class="t">~${p.t}</span></div>
-      <div class="tags">${sideBadge(p,i)}</div>
-      <div class="tip">${esc(spokenPre(p,i))}${esc(p.tip)}</div>
-      <p>${esc(p.txt)}</p>
-      <div class="acts"><button data-play="${p.id}">▶ Escuchar</button><button data-here="${p.id}">Estoy aquí</button><button data-test="${p.id}">Probar aviso</button><span class="conf">${p.conf==='v'?'Lado contrastado':'Lado y posición aprox.'}</span></div></div></article>`;
-  });
-  $('#list').innerHTML=html;
-  observeImgs();
-}
-function refreshBadges(){POIS.forEach((p,i)=>{const c=document.getElementById('c-'+p.id);if(c){c.querySelector('.tags').innerHTML=sideBadge(p,i);c.querySelector('.tip').textContent=spokenPre(p,i)+p.tip;c.classList.toggle('done',!!st.done[p.id])}})}
-
-// ---------- IMAGES (Wikipedia REST + Commons fallback, Cache API) ----------
-const IMGC='gex-img-v1';
-function tfetch(u){const c=new AbortController();const t=setTimeout(()=>c.abort(),10000);return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))}
-async function resolveImg(p){
-  const k='gexImg:'+p.id;try{const c=JSON.parse(localStorage.getItem(k));if(c&&c.src)return c}catch(e){}
-  for(const s of p.img){
-    const[l,...r]=s.split(':');const title=r.join(':');
-    try{const res=await tfetch(`https://${l}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g,'_'))}`);
-      if(!res.ok){diag('fotos','HTTP '+res.status);continue}const j=await res.json();const th=(j.thumbnail&&j.thumbnail.source)||(j.originalimage&&j.originalimage.source);
-      if(th){const src=th.replace(/\/(\d+)px-/,'/960px-');const o={src,alt:src,page:(j.content_urls&&j.content_urls.mobile&&j.content_urls.mobile.page)||''};try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}
-    }catch(e){diag('fotos','sin acceso a Wikipedia ('+(e.name||e)+')')}
-  }
-  try{const q=encodeURIComponent(p.img[0].split(':').slice(1).join(':'));
-    const res=await tfetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=filetype:bitmap%20${q}&gsrnamespace=6&gsrlimit=1&prop=imageinfo&iiprop=url&iiurlwidth=960&format=json&origin=*`);
-    const j=await res.json();const pg=j.query&&Object.values(j.query.pages)[0];
-    if(pg&&pg.imageinfo){const o={src:pg.imageinfo[0].thumburl,alt:pg.imageinfo[0].url,page:pg.imageinfo[0].descriptionurl};try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}return o}
-  }catch(e){}
-  return null;
-}
-async function cachedURL(src){
-  try{if(!('caches' in window))return src;const c=await caches.open(IMGC);const m=await c.match(src);if(m)return URL.createObjectURL(await m.blob());}catch(e){}
-  return src;
-}
-async function loadImg(p){
-  const card=document.getElementById('c-'+p.id);if(!card||card.dataset.img)return;card.dataset.img='1';
-  const ld=card.querySelector('.ld'),im=card.querySelector('img'),cr=card.querySelector('.cr');
-  const o=await resolveImg(p);
-  if(!o){ld.textContent='Foto no disponible sin conexión';card.dataset.img='';return}
-  im.onload=()=>{ld.hidden=true;im.hidden=false;diag('fotos','OK')};im.onerror=()=>{ld.textContent='Foto no disponible';card.dataset.img=''};
-  im.src=await cachedURL(o.src);
-  if(o.page){cr.href=o.page;cr.hidden=false}
-}
-let io=null;
-function observeImgs(){
-  if(io)io.disconnect();
-  io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const id=e.target.id.slice(2);loadImg(POIS.find(p=>p.id===id));io.unobserve(e.target)}}),{rootMargin:'600px'});
-  document.querySelectorAll('.card').forEach(c=>io.observe(c));
-}
-async function preloadAll(){
-  const b=$('#preload');b.disabled=true;let ok=0;
-  for(const p of POIS){b.textContent=`${ok}/${POIS.length}`;
-    const o=await resolveImg(p);
-    if(o){try{const c=await caches.open(IMGC);if(!(await c.match(o.src))){const r=await fetch(o.src,{mode:'cors'});if(r.ok)await c.put(o.src,r.clone())}ok++}catch(e){}}
-  }
-  b.textContent=ok===POIS.length?'Listo ✓':`${ok}/${POIS.length} ✓`;b.disabled=false;
-  document.querySelectorAll('.card').forEach(c=>{if(c.querySelector('img').hidden)c.dataset.img=''});
-  POIS.forEach(loadImg);
-}
-
-// ---------- iOS AUDIO: HTML media keeps audio playing even in silent mode ----------
-function wavURL(sec,freqs){const sr=22050,n=Math.floor(sr*sec),b=new ArrayBuffer(44+n*2),v=new DataView(b);
-  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
-  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
-  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++){let x=0;if(freqs){const t=i/sr,seg=Math.floor(t/(sec/freqs.length)),f=freqs[Math.min(seg,freqs.length-1)],lt=t-seg*(sec/freqs.length),env=Math.max(0,1-lt/(sec/freqs.length));x=Math.sin(2*Math.PI*f*t)*env*0.6}
-    v.setInt16(44+i*2,x*32767,true)}
-  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-const keep=new Audio(wavURL(1,null));keep.loop=true;keep.setAttribute('playsinline','');
-const beep=new Audio(wavURL(0.7,[880,1175]));beep.onplaying=()=>diag('pitido','sonando');beep.onerror=()=>diag('pitido','error');beep.setAttribute('playsinline','');
-let lastU=null;
-
-// ---------- SPEECH ----------
-let voices=[];
-function loadVoices(){
-  if(!('speechSynthesis' in window)){diag('voz','no disponible');$('#voice').innerHTML='<option>Sin voz en este navegador</option>';return}
-  voices=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));diag('voces',voices.length+' es / '+speechSynthesis.getVoices().length);
-  voices.sort((a,b)=>(b.lang==='es-ES')-(a.lang==='es-ES'));
-  $('#voice').innerHTML=voices.length?voices.map((v,i)=>`<option value="${esc(v.name)}"${v.name===st.voice?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):'<option value="">Voz por defecto</option>';
-}
-function spokenPre(p,i){if(p.side==='N')return '';const m=sideFor(p,i);const t={L:'a la izquierda',R:'a la derecha',B:'a ambos lados'}[p.side];return `Mira ${t} en el sentido de la marcha${m===null?'':m?', por tu ventana':', al otro lado del vagón'}. `}
-const PL={parts:[],i:0,tok:0,paused:false,title:''};
-function speak(p){
-  if(!('speechSynthesis' in window))return;
-  const i=POIS.indexOf(p),m=sideFor(p,i);
-  const pre=spokenPre(p,i);
-  playText(p.name,`${p.name}. ${pre}${p.tip} ${p.txt}`);
-}
-function playText(title,text){
-  PL.parts=text.split(/(?<=[.!?…])\s+/).filter(x=>x.trim());PL.i=0;PL.title=title;PL.paused=false;
-  $('#player').classList.add('show');playPart();
-}
-function say(text){playText('Guía',text)}
-function uiPlayer(){
-  $('#pTitle').textContent=PL.title;$('#pText').textContent=PL.parts[Math.min(PL.i,PL.parts.length-1)]||'';$('#pPos').textContent=`Frase ${Math.min(PL.i+1,PL.parts.length)} de ${PL.parts.length}${PL.paused?' · en pausa':''}`;
-  $('#pBar').style.width=(PL.parts.length?(PL.i/PL.parts.length*100):0)+'%';
-  $('#pToggle').textContent=PL.paused?'▶':'⏸';$('#pToggle').setAttribute('aria-label',PL.paused?'Seguir':'Pausa');
-}
-function playPart(){
-  const tok=++PL.tok;
-  try{keep.play().catch(()=>{})}catch(e){}
-  const go=()=>{
-    if(tok!==PL.tok)return;
-    if(PL.i>=PL.parts.length){$('#player').classList.remove('show');return}
-    const u=new SpeechSynthesisUtterance(PL.parts[PL.i]);lastU=u;
-    u.lang='es-ES';u.rate=Number(st.rate)||1;u.volume=1;
-    const v=voices.find(v=>v.name===st.voice)||voices[0];if(v)u.voice=v;
-    u.onstart=()=>diag('voz','hablando');u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')diag('voz','error '+(e.error||''))};
-    u.onend=()=>{if(tok!==PL.tok||PL.paused)return;PL.i++;uiPlayer();playPart()};
-    try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){diag('voz','fallo '+e.message)}
-    uiPlayer();
-  };
-  if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,200)}else go();
-}
-function pStop(){PL.tok++;PL.paused=false;try{speechSynthesis.cancel()}catch(e){}$('#player').classList.remove('show')}
-function pToggle(){if(!PL.parts.length)return;if(PL.paused){PL.paused=false;playPart()}else{PL.paused=true;PL.tok++;try{speechSynthesis.cancel()}catch(e){}uiPlayer()}}
-function pJump(d){if(!PL.parts.length)return;PL.i=Math.max(0,Math.min(PL.parts.length-1,PL.i+d));PL.paused=false;playPart()}
-function chime(){
-  try{beep.currentTime=0;beep.play().catch(()=>{})}catch(e){}
-  return;
-  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
-    [880,1175].forEach((f,k)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);
-      const t=audioCtx.currentTime+k*.22;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.start(t);o.stop(t+.4)});
-  }catch(e){}
-  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
-}
-
-// ---------- ALERTS ----------
-function trigger(p,manual){
-  const i=POIS.indexOf(p);
-  if(!manual){st.done[p.id]=1;if(p.flip)st.flipped=true;save();refreshBadges()}
-  current=p;
-  const m=sideFor(p,i);
-  $('#aArrow').textContent={L:'◀ IZQ',R:'DER ▶',B:'AMBOS',N:'INFO'}[p.side];
-  $('#aArrow').style.background=p.side==='L'?'#d0102b':p.side==='R'?'#1667b7':'#4a5568';
-  $('#aSide').textContent=(p.side==='N'?'Aviso':({L:'Mira a la izquierda',R:'Mira a la derecha',B:'Mira a ambos lados'}[p.side]))+(m===null?'':m?' · tu ventana':' · lado opuesto');
-  $('#aName').textContent=p.name;
-  $('#alert').classList.add('show');
-  document.querySelectorAll('.card.active').forEach(c=>c.classList.remove('active'));
-  const c=document.getElementById('c-'+p.id);if(c)c.classList.add('active');
-  chime();
-  if(st.auto==='1')setTimeout(()=>speak(p),700);
-}
-function nextPending(){return POIS.find(p=>!st.done[p.id])}
+const rad=d=>d*Math.PI/180;
+function dist(a,b,c,d){const x=rad(c-a),y=rad(d-b);const h=Math.sin(x/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(y/2)**2;return 12742*Math.asin(Math.sqrt(h))}
+let pos=null,watchId=null,running=false,wake=null,timer=null;
 function check(){
   if(!running)return;
-  const useGps=st.mode!=='time'&&pos&&(Date.now()-pos.ts<90000);
-  if(useGps){
-    // nearest POI overall = where we are on the route
-    let best=-1,bd=1e9;POIS.forEach((p,i)=>{const d=dist(pos.lat,pos.lon,p.lat,p.lon);if(d<bd){bd=d;best=i}});
-    const p=POIS[best];
-    if(!st.done[p.id]&&bd<=Math.max(p.r,3)){
-      POIS.slice(0,best).forEach(q=>{if(!st.done[q.id]){st.done[q.id]=1;if(q.flip)st.flipped=true}});
-      trigger(p);
-    }else{ // skip points already left behind (passed without entering radius)
-      const np=nextPending();if(np){const ni=POIS.indexOf(np);if(best>ni+0&&bd<3){POIS.slice(0,best).forEach(q=>st.done[q.id]=1);save();refreshBadges()}}
-    }
-  }else{
-    const n=nowMin()-Number(st.delay||0);
-    const due=POIS.filter(p=>!st.done[p.id]&&hm(p.t)-1<=n&&n<=hm(p.t)+6);
-    if(due.length){POIS.slice(0,POIS.indexOf(due[0])).forEach(q=>{st.done[q.id]=1});trigger(due[0])}
+  const np=nextPending();if(!np){updateNext();return}
+  const gpsOk=st.mode!=='time'&&pos&&(Date.now()-pos.ts<120000);
+  if(gpsOk){
+    // In range = within the point's radius (min 2.5 km). Prefer points just ahead; if you start mid-route, take the closest anywhere ahead.
+    const inr=R.filter(e=>e.i>=np.i&&!isDone(e)).map(e=>[e,dist(pos.lat,pos.lon,e.p.lat,e.p.lon)]).filter(([e,d])=>d<=Math.max(e.p.r,2.5));
+    const near=inr.filter(([e])=>e.i<np.i+6);const pool=near.length?near:inr;
+    if(pool.length){pool.sort((x,y)=>x[1]-y[1]);trigger(pool[0][0])}
+  }else if(st.mode!=='gps'&&st.dep){
+    const n=nowMin();const due=R.filter(e=>!isDone(e)&&eta(e)-1<=n&&n<=eta(e)+6);
+    if(due.length)trigger(due[due.length-1]);
   }
   updateNext();drawMap();
 }
 function updateNext(){
-  const p=nextPending();
-  if(!p){$('#nextName').textContent='Llegada a St. Moritz';$('#nextSide').innerHTML='';$('#nextDist').textContent='Fin';return}
-  const i=POIS.indexOf(p);
-  $('#nextName').textContent=p.name;$('#nextSide').innerHTML=sideBadge(p,i);
-  if(pos&&st.mode!=='time'){const d=dist(pos.lat,pos.lon,p.lat,p.lon);$('#nextDist').textContent=d<10?d.toFixed(1)+' km':Math.round(d)+' km'}
-  else{const mins=Math.round(hm(p.t)+Number(st.delay||0)-nowMin());$('#nextDist').textContent=mins>0&&mins<600?`~${mins} min`:`~${p.t}`}
+  const e=nextPending();
+  if(!e){$('#nextName').textContent='Fin del recorrido';$('#nextSide').innerHTML='';$('#nextDist').textContent='🏁';return}
+  $('#nextName').textContent=e.p.n;$('#nextSide').innerHTML=sideBadge(e);
+  if(pos&&st.mode!=='time'){const d=dist(pos.lat,pos.lon,e.p.lat,e.p.lon);$('#nextDist').textContent=d<10?d.toFixed(1)+' km':Math.round(d)+' km'}
+  else if(st.dep){const m=Math.round(eta(e)-nowMin());$('#nextDist').textContent=m>0&&m<720?`~${m} min`:'~'+fmt(eta(e))}
+  else $('#nextDist').textContent='—';
+  document.querySelectorAll('#segSideNow button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===mineAt(e.i))));
 }
-
-// ---------- MAP ----------
 function drawMap(){
-  const s=$('#map'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
-  const la=POIS.map(p=>p.lat),lo=POIS.map(p=>p.lon);
-  const mnla=Math.min(...la),mxla=Math.max(...la),mnlo=Math.min(...lo),mxlo=Math.max(...lo);
-  const k=Math.cos(rad(46.7)),pad=22;
-  const sx=(W-2*pad)/((mxlo-mnlo)*k),sy=(H-2*pad)/(mxla-mnla),sc=Math.min(sx,sy);
-  const ox=(W-(mxlo-mnlo)*k*sc)/2,oy=(H-(mxla-mnla)*sc)/2;
-  const X=lon=>ox+(lon-mnlo)*k*sc,Y=lat=>H-oy-(lat-mnla)*sc;
-  const path=POIS.map((p,i)=>`${i?'L':'M'}${X(p.lon).toFixed(1)},${Y(p.lat).toFixed(1)}`).join('');
-  const nx=nextPending();
-  let g=`<path d="${path}" fill="none" stroke="#24364f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
-  g+=`<path d="${path}" fill="none" stroke="#d0102b" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>`;
-  POIS.forEach(p=>{const big=['disentis','chur','landwasser','stmoritz'].includes(p.id);
-    const col=st.done[p.id]?'#5b6b80':p===nx?'#7fd3ff':'#f4f6f8';
-    g+=`<circle cx="${X(p.lon).toFixed(1)}" cy="${Y(p.lat).toFixed(1)}" r="${p===nx?7:big?5:3.5}" fill="${col}" stroke="#0e1a2b" stroke-width="2"/>`;
-    if(big&&W>300){const lab={disentis:'Disentis',chur:'Chur',landwasser:'Landwasser',stmoritz:'St. Moritz'}[p.id];
-      const tx=X(p.lon),anchor=tx>W-80?'end':tx<80?'start':'middle';
-      g+=`<text x="${tx.toFixed(1)}" y="${(Y(p.lat)+(p.id==='chur'?-12:18)).toFixed(1)}" fill="#a9b6c8" font-size="12" font-family="Inter" text-anchor="${anchor}">${lab}</text>`}
-  });
+  const s=$('#map'),W=s.clientWidth,H=s.clientHeight;if(!W||!R.length)return;
+  const la=R.map(e=>e.p.lat),lo=R.map(e=>e.p.lon);const a=Math.min(...la),b=Math.max(...la),c=Math.min(...lo),d=Math.max(...lo);
+  const k=Math.cos(rad((a+b)/2)),pad=24;const sc=Math.min((W-2*pad)/((d-c)*k||1),(H-2*pad)/((b-a)||1));
+  const ox=(W-(d-c)*k*sc)/2,oy=(H-(b-a)*sc)/2;const X=v=>ox+(v-c)*k*sc,Y=v=>H-oy-(v-a)*sc;
+  const path=R.map((e,i)=>`${i?'L':'M'}${X(e.p.lon).toFixed(1)},${Y(e.p.lat).toFixed(1)}`).join('');
+  const nx=nextPending();const first=R[0],last=R[R.length-1];
+  let g=`<path d="${path}" fill="none" stroke="#24364f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="#d0102b" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>`;
+  R.forEach(e=>{const col=isDone(e)?'#5b6b80':e===nx?'#7fd3ff':'#f4f6f8';g+=`<circle cx="${X(e.p.lon).toFixed(1)}" cy="${Y(e.p.lat).toFixed(1)}" r="${e===nx?7:(e===first||e===last)?5:3.5}" fill="${col}" stroke="#0e1a2b" stroke-width="2"/>`});
+  [first,last].forEach((e,j)=>{const tx=X(e.p.lon),an=tx>W-90?'end':tx<90?'start':'middle';g+=`<text x="${tx.toFixed(1)}" y="${(Y(e.p.lat)+(Y(e.p.lat)>H-30?-12:18)).toFixed(1)}" fill="#a9b6c8" font-size="12" font-family="Inter" text-anchor="${an}">${esc(j?T.to:T.from)}</text>`});
   if(pos){const x=X(pos.lon),y=Y(pos.lat);if(x>-20&&x<W+20&&y>-20&&y<H+20)g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="14" fill="#7fd3ff" opacity=".25"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#7fd3ff" stroke="#fff" stroke-width="2"/>`}
   s.innerHTML=g;
 }
-const ro=new ResizeObserver(drawMap);ro.observe($('#map'));
+const ro=new ResizeObserver(()=>drawMap());ro.observe($('#map'));
 
-// ---------- START ----------
+// ---------- START / STOP ----------
 async function start(){
-  if(running){stop();return}
-  running=true;$('#startBtn').textContent='Detener';
-  // unlock audio + speech with the tap (iOS)
-  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}
-  try{keep.play().catch(e=>diag('audio','bloqueado '+e.name));beep.play().catch(e=>diag('pitido','bloqueado '+e.name))}catch(e){diag('audio','fallo')}
-  if(!voices.length)loadVoices();
-  say('Guía activada. Te avisaré en cada punto.');
+  if(running)return;running=true;$('#startBtn').textContent='Detener avisos';
+  // Unlock audio on this tap (iOS): play the start clip on the same element used later.
+  playQueue([{src:CHIME},{src:aurl('_start')}],'Guía activada',null);
   try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}
-  if(st.mode==='time'){st.mode='both';save();document.querySelectorAll('#segMode button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==='both')))}
-  if(!('geolocation' in navigator)){$('#gpsPill').textContent='Sin GPS en este navegador';$('#status').textContent='Este navegador no ofrece ubicación: ábrela en Safari. Mientras, avisos por horario.'}
-  else{$('#gpsPill').textContent='Buscando GPS…';$('#status').textContent='Pidiendo ubicación… Si Safari pregunta, pulsa «Permitir».';
-    try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(r=>{if(r.state==='denied'){$('#gpsPill').textContent='GPS sin permiso';$('#status').textContent='Ubicación bloqueada para esta web. Pulsa «aA» en la barra de Safari → Ajustes del sitio web → Ubicación → Permitir, y recarga. Si no aparece: Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari → «Mientras se usa».'}}).catch(()=>{})}catch(e){}
-  }
-  if('geolocation' in navigator){
-    watchId=navigator.geolocation.watchPosition(g=>{
-      pos={lat:g.coords.latitude,lon:g.coords.longitude,ts:Date.now(),acc:g.coords.accuracy};
+  if(st.mode!=='time'&&'geolocation' in navigator){
+    $('#gpsPill').textContent='Buscando GPS…';$('#status').textContent='Pidiendo ubicación… Si Safari pregunta, pulsa «Permitir».';
+    watchId=navigator.geolocation.watchPosition(g=>{pos={lat:g.coords.latitude,lon:g.coords.longitude,ts:Date.now(),acc:g.coords.accuracy};
       $('#gpsPill').textContent='GPS ±'+Math.round(pos.acc)+' m';$('#gpsPill').classList.add('on');
-      $('#status').textContent='Siguiendo tu posición. Mantén la pantalla encendida; con el móvil bloqueado el navegador deja de avisar.';
-      check();
-    },err=>{$('#gpsPill').classList.remove('on');
-      if(err.code===1){$('#gpsPill').textContent='GPS sin permiso';$('#status').innerHTML='Safari no tiene permiso de ubicación. Ajustes del iPhone → Privacidad → Localización (activada) → Sitios web de Safari → «Mientras se usa» y «Ubicación exacta». Si abriste el enlace dentro de la app de Claude, ábrelo en Safari. Mientras tanto avisa por horario o pulsa «Estoy aquí» en una ficha.'}
-      else{$('#gpsPill').textContent='Buscando GPS…';$('#status').textContent='Sin señal GPS todavía (dentro del vagón cuesta; acerca el móvil a la ventana). Sigo intentándolo; mientras, avisos por horario.'}
-      check()},
-    {enableHighAccuracy:true,maximumAge:30000,timeout:60000});
-  }
+      $('#status').textContent='Siguiendo tu posición. Mantén la pantalla encendida: con el móvil bloqueado Safari deja de avisar.';check()},
+    err=>{$('#gpsPill').classList.remove('on');
+      if(err.code===1){$('#gpsPill').textContent='GPS sin permiso';$('#status').textContent='Ubicación bloqueada. En Safari: «aA» → Ajustes del sitio web → Ubicación → Permitir, y recarga. Mientras, avisos por horario.'}
+      else{$('#gpsPill').textContent='Buscando GPS…';$('#status').textContent='Sin señal GPS todavía (acerca el móvil a la ventana). Mientras, avisos por horario.'}
+      check()},{enableHighAccuracy:true,maximumAge:30000,timeout:60000});
+  }else{$('#status').textContent='Avisos por horario. Ajusta el retraso si hace falta.'}
   timer=setInterval(check,15000);check();
 }
-function stop(){
-  running=false;$('#startBtn').textContent='Empezar viaje';
-  if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;clearInterval(timer);
-  try{wake&&wake.release()}catch(e){}wake=null;try{keep.pause()}catch(e){}
-  $('#gpsPill').textContent='GPS apagado';$('#gpsPill').classList.remove('on');
-}
+function stop(){running=false;$('#startBtn').textContent='Activar avisos';if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;clearInterval(timer);
+  try{wake&&wake.release()}catch(e){}wake=null;$('#gpsPill').textContent='GPS apagado';$('#gpsPill').classList.remove('on')}
+$('#startBtn').addEventListener('click',()=>{running?stop():start()});
 document.addEventListener('visibilitychange',async()=>{if(running&&document.visibilityState==='visible'){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}check()}});
 
-// ---------- SETTINGS UI ----------
-function seg(id,key,after){
-  const el=$(id);const set=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(st[key]))));
-  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;save();set();after&&after()});set();
-}
-seg('#segSide','side',()=>{refreshBadges();updateNext()});
-seg('#segMode','mode',()=>{if(running){stop();start()}});
-seg('#segAuto','auto');seg('#segRate','rate');
-$('#delay').value=st.delay;$('#delay').addEventListener('change',e=>{st.delay=Number(e.target.value)||0;save();updateNext()});
-$('#voice').addEventListener('change',e=>{st.voice=e.target.value;save()});
-$('#setBtn').addEventListener('click',()=>{const o=$('#settings').classList.toggle('open');$('#setBtn').setAttribute('aria-expanded',String(o))});
-$('#preload').addEventListener('click',preloadAll);
-$('#reset').addEventListener('click',()=>{st.done={};st.flipped=false;save();refreshBadges();updateNext();drawMap()});
-$('#startBtn').addEventListener('click',start);
-$('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.play){const p=POIS.find(x=>x.id===b.dataset.play);try{keep.play().catch(()=>{})}catch(_){};speak(p)}
-  if(b.dataset.here){const k=POIS.findIndex(x=>x.id===b.dataset.here);st.done={};POIS.slice(0,k).forEach(q=>st.done[q.id]=1);save();refreshBadges();trigger(POIS[k]);updateNext();drawMap()}
-  if(b.dataset.test){trigger(POIS.find(x=>x.id===b.dataset.test),true)}});
-$('#aPlay').addEventListener('click',()=>current&&speak(current));
-$('#aStop').addEventListener('click',pStop);
-$('#pStop').addEventListener('click',pStop);$('#pToggle').addEventListener('click',pToggle);$('#pPrev').addEventListener('click',()=>pJump(-1));$('#pNext').addEventListener('click',()=>pJump(1));
-$('#aClose').addEventListener('click',()=>$('#alert').classList.remove('show'));
-$('#aGo').addEventListener('click',()=>{if(current)document.getElementById('c-'+current.id).scrollIntoView({behavior:'smooth'});$('#alert').classList.remove('show')});
+// ---------- LIST ACTIONS ----------
+$('#list').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.play){const e=R[+b.dataset.play];narrate(e,false)}
+  if(b.dataset.open){openSheet(R[+b.dataset.open])}
+  if(b.dataset.here){const e=R[+b.dataset.here];st.done={};R.slice(0,e.i).forEach(setDone);save();trigger(e,false)}});
 
-render();loadVoices();
-if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=loadVoices;
-updateNext();drawMap();
+// ---------- SETTINGS ----------
+function seg(id,get,set){const el=$(id);const paint=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(get()))));
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);save();paint()});paint();return paint}
+seg('#segMode',()=>st.mode,v=>{st.mode=v;if(running){stop();start()}});
+seg('#segAuto',()=>st.auto,v=>st.auto=v);
+seg('#segRate',()=>st.rate,v=>{st.rate=v;if(au.dataset.main)au.playbackRate=Number(v)});
+$('#segSideNow').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const np=nextPending()||R[R.length-1];
+  if(mineAt(np.i)!==b.dataset.v)st.side=flip(st.side);save();refreshCards();updateNext()});
+$('#delay').value=st.delay;$('#delay').addEventListener('change',e=>{st.delay=Number(e.target.value)||0;save();renderList();updateNext()});
+$('#voice').innerHTML=G.voices.map(v=>`<option value="${v.id}"${v.id===st.voice?' selected':''}>${esc(v.name)}</option>`).join('');
+$('#voice').addEventListener('change',e=>{st.voice=e.target.value;save();renderDl()});
+$('#setBtn').addEventListener('click',()=>{const o=$('#settings').classList.toggle('open');$('#setBtn').setAttribute('aria-expanded',String(o))});
+$('#reset').addEventListener('click',()=>{st.done={};st.revs={};save();refreshCards();updateNext();drawMap()});
+
+// ---------- OFFLINE DOWNLOADS ----------
+const MEDIA='gx-media-v1';
+function routeIds(t){return [...new Set(G.routes[t.route].map(x=>x[0]))]}
+function renderDl(){
+  const head=$('#dlList').firstElementChild.outerHTML;
+  $('#dlList').innerHTML=head+G.trains.filter((t,i,a)=>a.findIndex(x=>x.route===t.route)===i).map(t=>{const key=t.route+':'+st.voice;const n=routeIds(t).length;
+    const lab={GEX:'Glacier Express (todo el recorrido)',BEX:'Bernina Express Chur ↔ Tirano',REG:'Bernina St. Moritz ↔ Tirano (BEX y regional)',ALB:'Regional Albula Chur ↔ St. Moritz'}[t.route];
+    return `<div class="it"><span>${lab}<small>${n} puntos · ~${Math.round(n*0.35)} MB${st.dl[key]?' · descargado ✓':''}</small></span><button data-dl="${t.id}">${st.dl[key]?'Actualizar':'Descargar'}</button></div>`}).join('')+
+    `<div class="it"><span><small>Las fotos vienen de Wikimedia Commons; los audios, de esta web.</small></span><button id="dlClear">Borrar</button></div>`;
+}
+$('#dlList').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.id==='dlClear'){try{await caches.delete(MEDIA)}catch(e){}st.dl={};save();renderDl();return}
+  const t=G.trains.find(x=>x.id===b.dataset.dl);if(!t)return;
+  if(!('caches' in window)){b.textContent='No disponible';return}
+  b.disabled=true;const ids=routeIds(t);const urls=[];
+  ['_L','_R','_B','_mine','_other','_start','_rev'].forEach(i=>urls.push([new URL(aurl(i),location.href).href,false]));
+  ids.forEach(i=>{urls.push([new URL(aurl(i),location.href).href,false]);if(G.pois[i].img)urls.push([G.pois[i].img,true])});
+  const c=await caches.open(MEDIA);let ok=0,fail=0;
+  for(const[u,img]of urls){b.textContent=`${ok+fail}/${urls.length}`;
+    try{if(await c.match(u)){ok++;continue}const r=await fetch(u,img?{mode:'no-cors'}:{});if(r.ok||r.type==='opaque'){await c.put(u,r);ok++}else fail++}catch(e){fail++}}
+  st.dl[t.route+':'+st.voice]=fail===0;save();b.disabled=false;renderDl();diag('descarga',`${ok} ok, ${fail} fallos`);
+  document.querySelectorAll('.ph img').forEach(im=>{if(!im.complete||!im.naturalWidth){const s=im.src;im.src='';im.src=s}});
+});
+
+// ---------- BOOT ----------
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>diag('offline','listo')).catch(e=>diag('offline','no: '+e.message))}
+if(st.active&&location.hash!=='#elegir'){showGuide()}else showSetup();
 }
 </script>
 </body>
