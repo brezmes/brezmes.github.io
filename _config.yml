@@ -51,7 +51,7 @@ about_profile_image: images/profile2.jpg
 about_content: | # this will include new lines to allow paragraphs
  I work where business, platform and people meet: what to build, how to run it, what it costs and the team it takes.
 
- I lead cloud strategy at <mark>Iberia Tech</mark>, the Iberia Group's technology company, and coordinate its Cloud Strategy Committee. Before that, I was the organization's principal cloud architect and led its cloud function. I defined the cloud operating model, which grew with us from our time in IAG GBS to the creation of Iberia Tech as a company.
+ I work on cloud strategy at <mark>Iberia Tech</mark>, the Iberia Group's technology company, with a team I am lucky to lead, and I coordinate its Cloud Strategy Committee. Before that, I was the organization's principal cloud architect and led its cloud function. I defined the cloud operating model, which grew with us from our time in IAG GBS to the creation of Iberia Tech as a company.
 
  I have spent more than 12 years in cloud, security and platform engineering, across airlines, banking and consulting. At <mark>Inetum</mark> I was part of the team of three that started the Digital Risk area, and at <mark>BBVA</mark>'s technology companies I led DevOps and security teams.
 
@@ -66,7 +66,7 @@ content:
       **Scope of my work:**
       - **Strategy and governance:** cloud strategy, operating model, and the committee where technology, security, finance and people leaders decide together
       - **Platform and architecture:** enterprise landing zone, cloud platform, and large-scale migration to the cloud
-      - **People:** working alongside architects, engineers and business teams, setting technical direction and helping teams grow through training and development
+      - **People:** leading a team, listening and helping colleagues decide, and sharing knowledge through training
       - **Economics:** FinOps, cloud cost optimization and vendor management
       - **AI as a means:** practical use of AI in cloud teams, with standards, security and cost control
 
@@ -117,12 +117,13 @@ content:
         sub_title: Cloud Strategy Lead, Tech Strategy
         caption: July 2026 - Present
         quote: >
-          Much of my work is about people: listening, aligning and helping teams grow
+          Working on cloud strategy with a team I am lucky to lead
         description: | # this will include new lines to allow paragraphs
-            - Lead the cloud strategy and roadmap in support of the group's technology strategy
-            - **People:** work alongside architects, engineers and business leaders on their day-to-day cloud work, and define the training and development plans
+            - Work on the cloud strategy and roadmap in support of the group's technology strategy
+            - **People:** spend much of my day listening, guiding and helping colleagues across the organization decide, in cloud and also in operations and security
             - **Strategy:** coordinate the Cloud Strategy Committee, where technology, security, finance and people leaders decide together
-            - **FinOps:** drive the practice with the business areas, so that each team understands and decides on its costs
+            - **FinOps:** help the business areas understand their costs and decide on them
+            - **Development:** prepare the cloud training plans, so that knowledge is shared across the organization
 
       - layout: left
         title: Iberia (Iberia Group)
