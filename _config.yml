@@ -1,0 +1,239 @@
+# Site
+repository: brezmes/brezmes.github.io
+url: https://brezmes.github.io
+favicon: images/favicon.ico
+
+# Content configuration version
+version: 2
+
+# Personal info
+name: Alberto Brezmes
+title: Cloud Strategy Lead | Technology Strategy, Platform & Operating Model
+# email: name@example.com
+website: https://brezmes.github.io/ 
+
+# Dark Mode (true/false/never)
+darkmode: false
+
+# Social links
+twitter_username: brezmes
+github_username:  brezmes
+# stackoverflow_username: "00000001"
+# dribbble_username: jekyll
+# facebook_username: jekyll
+# flickr_username: jekyll
+# instagram_username: brezmes
+linkedin_username: alberto-brezmes
+# xing_username: jekyll
+# pinterest_username: jekyll
+# youtube_username: brezmes
+# googleplus_username: +jekyll
+# orcid_username: 0000-0000-0000-0000
+
+# Additional icon links
+# additional_links:
+# - title: itsgoingto.be
+#  icon: fas fa-globe
+#  url: https://www.itsgoingto.be
+# - title: another link
+#   icon: font awesome brand icon name (eg. fab fa-twitter) (https://fontawesome.com/icons?d=gallery&m=free)
+#   url: Link url (eg. https://google.com)
+
+# Google Analytics and Tag Manager
+# Using more than one of these may cause issues with reporting
+# gtm: "GTM-0000000"
+# gtag: "UA-00000000-0"
+# google_analytics: "UA-00000000-0"
+
+# About Section
+# about_title: About Me
+about_profile_image: images/profile2.jpg
+about_content: | # this will include new lines to allow paragraphs
+ I work where business, platform and people meet: what to build, how to run it, what it costs and the team it takes.
+
+ I lead cloud strategy at <mark>Iberia Tech</mark>, the Iberia Group's technology company, and coordinate its Cloud Strategy Committee. Before that, I was the organization's principal cloud architect and led its cloud function. I defined the cloud operating model, which grew with us from our time in IAG GBS to the creation of Iberia Tech as a company.
+
+ I have spent more than 12 years in cloud, security and platform engineering, across airlines, banking and consulting. At <mark>Inetum</mark> I was part of the team of three that started the Digital Risk area, and at <mark>BBVA</mark>'s technology companies I led DevOps and security teams.
+
+ AI is a means, not the solution. What interests me is what it lets a team do better, with sound judgment, security and cost control.
+
+ Core Expertise: <mark>Technology Strategy</mark> <mark>Operating Model & Governance</mark> <mark>Platform & Cloud Architecture</mark> <mark>Security</mark> <mark>FinOps</mark> <mark>Organization & Talent Development</mark>
+
+content:
+  - title: Executive Summary # Title for the section
+    layout: text # Type of content section (list/text)
+    content: | # this will include new lines to allow paragraphs
+      **Scope of my work:**
+      - **Strategy and governance:** cloud strategy, operating model, and the committee where technology, security, finance and people leaders decide together
+      - **Platform and architecture:** enterprise landing zone, cloud platform, and large-scale migration to the cloud
+      - **People:** technical direction for architects and cloud engineers, and training programs
+      - **Economics:** FinOps, cloud cost optimization and vendor management
+      - **AI as a means:** practical use of AI in cloud teams, with standards, security and cost control
+
+      **Areas of Experience:**
+      - Cloud Strategy & Multi-Cloud Architecture (AWS, Azure, GCP)
+      - Platform Engineering & DevOps Culture
+      - Enterprise Security & Compliance (ISO 27001, PCI-DSS, GDPR, NIS2)
+      - Responsible AI Adoption
+      - FinOps & Cloud Cost Optimization
+      - Vendor & Partner Management (AWS, Microsoft, Google)
+
+      **Industry Experience:** Airlines & Travel · Banking & Financial Services · Technology Consulting · Startups
+
+  - title: Speaking & Teaching # Title for the section
+    layout: text # Type of content section (list/text)
+    content: | # this will include new lines to allow paragraphs
+      **Conference Speaking & Panels:**
+      - [AWS TechTrack: Building a Robust Cloud Operating Model & Transforming Operations with AI - MAD](https://aws-experience.com/emea/iberia/e/9d613/techtrack--building-a-robust-cloud-operating-model--transforming-operations-with-ai){:target="_blank" rel="noopener noreferrer"}
+      - [AWS Summit Madrid 2025 - Cloud Operating Model](https://www.linkedin.com/posts/alberto-brezmes_awssummitmadrid-aws-cloud-activity-7338063622172020736-k3BW){:target="_blank" rel="noopener noreferrer"}
+      - [Cloud 23 IDC Foundry - Round Table](https://www.linkedin.com/posts/alberto-brezmes_cloud23idcfoundry-cloud-tech-activity-7064547623864590336-q7We){:target="_blank" rel="noopener noreferrer"}
+      - [Panel Session Horizon Cloud Summit 2020](https://twitter.com/HCLOUD_Project/status/1331200905832697856){:target="_blank" rel="noopener noreferrer"}
+      - [Hybrid Cloud Security Panel for GlobbTV](http://live.globbtv.com/vod-sesion-especial-hybrid-cloud-security-20-de-septiembre-de-2018){:target="_blank" rel="noopener noreferrer"}
+      - [DDoS Threats and Zero Trust Model - ComputerWorld/Cloudflare](https://www.computerworld.es/pubs/cw1360/index.html?page=137){:target="_blank" rel="noopener noreferrer"}
+      - [CybersecForum Participation](https://www.youtube.com/watch?v=wkuHmQefpsQ&t=25s){:target="_blank" rel="noopener noreferrer"}
+      - [AWS Madrid Summit - Security in Business](https://www.youtube.com/watch?v=egchpZt5ywE){:target="_blank" rel="noopener noreferrer"}
+
+      **Recognition:**
+      - Nominated for Cloud & Infrastructure Leader of the Year, CIONET Awards Spain 2026
+
+      **Academic Contributions:**
+      - Cloud Security Masterclass - Máster in Cybersecurity, Universitat de Lleida and Next International Business School (2019)
+      - Co-author - Cloud Security, Máster Universitario de Cloud Computing, UEM (2018-2019)
+
+      **Certifications & Executive Education:**
+      - Strategic Cybersecurity Expert Certification - Sagardoy School (2026)
+      - PowerMBA - Business Strategy & Leadership (November 2020)
+      - AWS Security Engineering (July 2020)
+      - AWS Advanced Architecting (June 2020)
+      - AWS Certified Solutions Architect - Associate (2018-2021)
+
+
+  - title: Experience # Title for the section
+    layout: list # Type of content section (list/text)
+    content:
+      - layout: left
+        title: Iberia Tech (Iberia Group)
+        link: iberia.com
+        sub_title: Cloud Strategy Lead, Tech Strategy
+        caption: July 2026 - Present
+        quote: >
+          Helping technology and business decide together on cloud
+        description: | # this will include new lines to allow paragraphs
+            - Lead the cloud strategy and roadmap in support of the group's technology strategy
+            - Coordinate the Cloud Strategy Committee, where technology, security, finance and people leaders decide together
+            - Drive the FinOps practice with the business areas
+            - Define the cloud training plans
+
+      - layout: left
+        title: Iberia (Iberia Group)
+        link: iberia.com
+        sub_title: Principal Cloud Architect | Cloud Enablement Engine Lead
+        caption: May 2022 - July 2026
+        quote: >
+          Principal cloud architect of the organization and leader of its cloud function, from our time in IAG GBS to the creation of Iberia Tech as a company
+        description: | # this will include new lines to allow paragraphs
+            - **Operating model:** defined the organization's cloud operating model and evolved it as we grew, with roles, governance and ways of working across platform, product and business. I shared it at [AWS Summit Madrid 2025](https://www.linkedin.com/posts/alberto-brezmes_awssummitmadrid-aws-cloud-activity-7338063622172020736-k3BW){:target="_blank" rel="noopener noreferrer"}
+            - **Strategy:** championed the Cloud Strategy Committee and led the strategy for moving commercial, operations and back-office systems to the cloud
+            - **Architecture and platform:** set the technical direction for architects and cloud engineers, and for the evolution of the cloud platform
+            - **Economics:** set up the FinOps practice together with the business areas
+            - **People and AI:** championed an internal cloud academy and an assistant that answers questions about cloud and governance
+
+            All of it with a great team, who made it possible.
+
+            **Technologies:** AWS, Azure, Kubernetes, Terraform, Python, DevSecOps, AI/ML, Microservices
+
+      - layout: left
+        title: Inetum
+        link: inetum.com
+        sub_title: Head of Security Processes and Advanced Architectures
+        caption: February 2020 - May 2022
+        quote: >
+          Part of the team of three that started Digital Risk, the cybersecurity consulting and product area of Inetum (formerly Gfi)
+        description: | # this will include new lines to allow paragraphs
+            - Built up and led a technology consulting team in secure development, security and cloud
+            - Oversaw the area's operations, people and finances
+            - Defined the functional and business foundations of a cloud security product
+            - Managed the relationship with cloud providers, mainly AWS as a partner
+
+      - layout: left
+        title: BBVA Next Technologies
+        sub_title: Business Development & Cloud Architect
+        caption: January 2018 - February 2020
+        description: | # this will include new lines to allow paragraphs
+            Business and account manager for security services, with multi-cloud projects and the SaaS platform that delivered them.
+
+            - Led the team offering hacking services, risk analysis, cloud and development tools
+            - Worked on cloud strategy and security governance
+
+      - layout: left
+        title: i4s (BBVA)
+        sub_title: Head of Security DevOps & Labs Adviser
+        caption: September 2016 - January 2018
+        description: | # this will include new lines to allow paragraphs
+            Led DevOps at BBVA Security Architecture, with a team in Spain and support in Mexico.
+
+            - Designed, with the team, a common platform and deployment model for the area's products
+            - Governed the AWS accounts running the environments
+            - As Labs adviser, helped connect production needs with innovation
+
+      - layout: left
+        title: Ventura24 (Zeal Group)
+        sub_title: DevOps Engineer
+        caption: September 2015 - September 2016
+        description: | # this will include new lines to allow paragraphs
+            Technical lead of the platform transformation: containers, CI/CD and microservices. Member of the enterprise cloud strategy team.
+
+      - layout: left
+        title: i4s (BBVA)
+        sub_title: Security DevOps & Systems Architect
+        caption: February 2014 - September 2015
+        description: | # this will include new lines to allow paragraphs
+            Responsible for i4s's enterprise cloud on AWS, its automation and its security. Earlier I led the technical systems team of BBVA Logical Security and worked on an automated security analysis tool.
+
+      - layout: left
+        title: Creania Labs
+        sub_title: DevOps
+        caption: February 2013 - January 2014
+        description: | # this will include new lines to allow paragraphs
+            Designed cloud architectures and live streaming systems, working directly with customers and providers.
+
+  - title: Education # Title for the section
+    layout: list # Type of content section (list/text)
+    content:
+      - layout: left
+        title: Universidad Politécnica de Madrid (UPM)
+        caption: 2009 - 2015
+        sub_title: Computer Engineering Studies
+        description: | # this will include new lines to allow paragraphs
+          Studied at Escuela Técnica Superior de Ingeniería de Sistemas Informáticos, focusing on systems architecture, software engineering, and distributed systems.
+
+          Active in student leadership as president of the school's student body and secretary of the Universidad Politécnica de Madrid student representation.
+
+  - title: Personal Projects
+    layout: text
+    content: | # this will include new lines to allow paragraphs
+      In my personal projects I test first-hand how to make software with AI and human oversight, with a person approving every critical step.
+
+  - title: Beyond Technology
+    layout: text
+    content: | # this will include new lines to allow paragraphs
+      I believe in trust, continuous learning and giving teams room to grow. I enjoy sharing what I learn and learning from the people I work with.
+      
+      Personal interests that drive balance and perspective:
+      - Family & Friends
+      - Running & Mountain Sports
+      - Continuous Learning
+      - Travel & Cultural Experiences
+
+# Footer
+footer_show_references: false
+
+# Build settings
+remote_theme: sproogen/resume-theme@8901c8bcd4713b5a1fafcf0cccb130b840a8519d
+
+sass:
+  sass_dir: _sass
+  style: compressed
+
+plugins:
+ - jekyll-seo-tag
