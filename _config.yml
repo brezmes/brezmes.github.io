@@ -66,7 +66,7 @@ content:
       **Scope of my work:**
       - **Strategy and governance:** cloud strategy, operating model, and the committee where technology, security, finance and people leaders decide together
       - **Platform and architecture:** enterprise landing zone, cloud platform, and large-scale migration to the cloud
-      - **People:** technical direction for architects and cloud engineers, and training programs
+      - **People:** working alongside architects, engineers and business teams, setting technical direction and helping teams grow through training and development
       - **Economics:** FinOps, cloud cost optimization and vendor management
       - **AI as a means:** practical use of AI in cloud teams, with standards, security and cost control
 
@@ -117,12 +117,12 @@ content:
         sub_title: Cloud Strategy Lead, Tech Strategy
         caption: July 2026 - Present
         quote: >
-          Helping technology and business decide together on cloud
+          Much of my work is about people: listening, aligning and helping teams grow
         description: | # this will include new lines to allow paragraphs
             - Lead the cloud strategy and roadmap in support of the group's technology strategy
-            - Coordinate the Cloud Strategy Committee, where technology, security, finance and people leaders decide together
-            - Drive the FinOps practice with the business areas
-            - Define the cloud training plans
+            - **People:** work alongside architects, engineers and business leaders on their day-to-day cloud work, and define the training and development plans
+            - **Strategy:** coordinate the Cloud Strategy Committee, where technology, security, finance and people leaders decide together
+            - **FinOps:** drive the practice with the business areas, so that each team understands and decides on its costs
 
       - layout: left
         title: Iberia (Iberia Group)
